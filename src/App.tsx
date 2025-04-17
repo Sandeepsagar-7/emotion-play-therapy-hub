@@ -14,6 +14,12 @@ import ChildDashboard from "./components/dashboard/ChildDashboard";
 import GameSelection from "./components/games/GameSelection";
 import MemoryGame from "./components/games/MemoryGame";
 import PerformanceTracker from "./components/performance/PerformanceTracker";
+import TherapistChildView from "./components/therapist/TherapistChildView";
+import TherapistReports from "./components/therapist/TherapistReports";
+import TherapistSessions from "./components/therapist/TherapistSessions";
+import TherapistSchedule from "./components/therapist/TherapistSchedule";
+import TherapistGameStats from "./components/therapist/TherapistGameStats";
+import ChildHistory from "./components/child/ChildHistory";
 
 const queryClient = new QueryClient();
 
@@ -74,6 +80,61 @@ const AppRoutes = () => (
       } 
     />
     
+    <Route 
+      path="/therapist/child/:childId" 
+      element={
+        <ProtectedRoute allowedRoles={['therapist']}>
+          <MainLayout>
+            <TherapistChildView />
+          </MainLayout>
+        </ProtectedRoute>
+      } 
+    />
+    
+    <Route 
+      path="/therapist/reports" 
+      element={
+        <ProtectedRoute allowedRoles={['therapist']}>
+          <MainLayout>
+            <TherapistReports />
+          </MainLayout>
+        </ProtectedRoute>
+      } 
+    />
+    
+    <Route 
+      path="/therapist/sessions" 
+      element={
+        <ProtectedRoute allowedRoles={['therapist']}>
+          <MainLayout>
+            <TherapistSessions />
+          </MainLayout>
+        </ProtectedRoute>
+      } 
+    />
+    
+    <Route 
+      path="/therapist/schedule" 
+      element={
+        <ProtectedRoute allowedRoles={['therapist']}>
+          <MainLayout>
+            <TherapistSchedule />
+          </MainLayout>
+        </ProtectedRoute>
+      } 
+    />
+    
+    <Route 
+      path="/therapist/game-stats" 
+      element={
+        <ProtectedRoute allowedRoles={['therapist']}>
+          <MainLayout>
+            <TherapistGameStats />
+          </MainLayout>
+        </ProtectedRoute>
+      } 
+    />
+    
     {/* Child Routes */}
     <Route 
       path="/child" 
@@ -114,6 +175,17 @@ const AppRoutes = () => (
         <ProtectedRoute allowedRoles={['child']}>
           <MainLayout>
             <PerformanceTracker />
+          </MainLayout>
+        </ProtectedRoute>
+      } 
+    />
+    
+    <Route 
+      path="/child/history" 
+      element={
+        <ProtectedRoute allowedRoles={['child']}>
+          <MainLayout>
+            <ChildHistory />
           </MainLayout>
         </ProtectedRoute>
       } 

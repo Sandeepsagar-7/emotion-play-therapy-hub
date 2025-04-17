@@ -1,13 +1,15 @@
 
-import React from 'react';
+import React, { useState } from 'react';
 import { useAuth } from '../../context/AuthContext';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Trophy, Star, Medal, Award } from 'lucide-react';
 import { Link } from 'react-router-dom';
+import { toast } from 'sonner';
 
 const ChildDashboard: React.FC = () => {
   const { currentUser } = useAuth();
+  const [selectedEmotion, setSelectedEmotion] = useState<string | null>(null);
   
   // Mock achievements and progress data
   const achievements = [
@@ -20,6 +22,12 @@ const ChildDashboard: React.FC = () => {
     { id: 'g1', name: 'Memory Match', date: '2 days ago', result: 'Great job!', score: 8, maxScore: 10 },
     { id: 'g2', name: 'Word Builder', date: '5 days ago', result: 'Amazing work!', score: 12, maxScore: 15 },
   ];
+  
+  const handleEmotionSelect = (emotion: string) => {
+    setSelectedEmotion(emotion);
+    toast.success(`You're feeling ${emotion} today!`);
+    // In a real app, this would be sent to the backend
+  };
 
   return (
     <div className="container mx-auto p-4">
@@ -156,23 +164,38 @@ const ChildDashboard: React.FC = () => {
       <div className="text-center mb-8">
         <h2 className="text-2xl font-bubblegum mb-3">How are you feeling today?</h2>
         <div className="flex justify-center gap-6 flex-wrap">
-          <button className="p-3 hover:scale-110 transition-transform">
+          <button 
+            className={`p-3 hover:scale-110 transition-transform ${selectedEmotion === 'happy' ? 'bg-therapy-gray rounded-xl' : ''}`}
+            onClick={() => handleEmotionSelect('happy')}
+          >
             <div className="text-4xl">😀</div>
             <div className="text-sm mt-1">Happy</div>
           </button>
-          <button className="p-3 hover:scale-110 transition-transform">
+          <button 
+            className={`p-3 hover:scale-110 transition-transform ${selectedEmotion === 'sad' ? 'bg-therapy-gray rounded-xl' : ''}`}
+            onClick={() => handleEmotionSelect('sad')}
+          >
             <div className="text-4xl">😢</div>
             <div className="text-sm mt-1">Sad</div>
           </button>
-          <button className="p-3 hover:scale-110 transition-transform">
+          <button 
+            className={`p-3 hover:scale-110 transition-transform ${selectedEmotion === 'angry' ? 'bg-therapy-gray rounded-xl' : ''}`}
+            onClick={() => handleEmotionSelect('angry')}
+          >
             <div className="text-4xl">😠</div>
             <div className="text-sm mt-1">Angry</div>
           </button>
-          <button className="p-3 hover:scale-110 transition-transform">
+          <button 
+            className={`p-3 hover:scale-110 transition-transform ${selectedEmotion === 'surprised' ? 'bg-therapy-gray rounded-xl' : ''}`}
+            onClick={() => handleEmotionSelect('surprised')}
+          >
             <div className="text-4xl">😮</div>
             <div className="text-sm mt-1">Surprised</div>
           </button>
-          <button className="p-3 hover:scale-110 transition-transform">
+          <button 
+            className={`p-3 hover:scale-110 transition-transform ${selectedEmotion === 'confused' ? 'bg-therapy-gray rounded-xl' : ''}`}
+            onClick={() => handleEmotionSelect('confused')}
+          >
             <div className="text-4xl">😕</div>
             <div className="text-sm mt-1">Confused</div>
           </button>

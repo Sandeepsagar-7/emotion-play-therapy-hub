@@ -1,27 +1,65 @@
 
-import React from 'react';
+import React, { useState } from 'react';
 import { useAuth } from '../../context/AuthContext';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Progress } from '@/components/ui/progress';
-import { AreaChart, Badge } from 'lucide-react';
+import { AreaChart, Badge, Plus } from 'lucide-react';
 import { Link } from 'react-router-dom';
+import { 
+  Dialog, 
+  DialogContent, 
+  DialogHeader, 
+  DialogTitle, 
+  DialogDescription,
+  DialogFooter
+} from '@/components/ui/dialog';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { toast } from 'sonner';
 
 const TherapistDashboard: React.FC = () => {
-  const { currentUser } = useAuth();
-  const therapist = currentUser as any; // Cast to access children array
+  const { currentUser, getChildren, addChild } = useAuth();
+  const [isAddChildDialogOpen, setIsAddChildDialogOpen] = useState(false);
+  const [newChildName, setNewChildName] = useState('');
+  const [newChildAge, setNewChildAge] = useState('');
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  
+  const children = getChildren();
 
-  // Mock data
+  // Mock data for demonstration
   const recentSessions = [
-    { id: 's1', childName: 'Alex', date: '2023-04-15', gameType: 'memory-match', emotions: ['joy', 'surprise'] },
-    { id: 's2', childName: 'Jamie', date: '2023-04-14', gameType: 'word-builder', emotions: ['focus', 'frustration', 'joy'] },
-    { id: 's3', childName: 'Alex', date: '2023-04-13', gameType: 'memory-match', emotions: ['confusion', 'joy'] },
+    { id: 's1', childName: children[0]?.name || "No Child", date: '2023-04-15', gameType: 'memory-match', emotions: ['joy', 'surprise'] },
+    { id: 's2', childName: children[0]?.name || "No Child", date: '2023-04-14', gameType: 'word-builder', emotions: ['focus', 'frustration', 'joy'] },
   ];
 
   const upcomingSessions = [
-    { id: 'u1', childName: 'Jamie', date: '2023-04-18', time: '3:00 PM' },
-    { id: 'u2', childName: 'Alex', date: '2023-04-20', time: '2:30 PM' },
+    { id: 'u1', childName: children[0]?.name || "No Child", date: '2023-04-18', time: '3:00 PM' },
   ];
+
+  const handleAddChild = async () => {
+    if (!newChildName.trim()) {
+      toast.error("Please enter a child's name");
+      return;
+    }
+    
+    setIsSubmitting(true);
+    
+    try {
+      await addChild({
+        name: newChildName,
+        age: parseInt(newChildAge) || 5
+      });
+      
+      setNewChildName('');
+      setNewChildAge('');
+      setIsAddChildDialogOpen(false);
+    } catch (error) {
+      console.error('Error adding child:', error);
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
 
   return (
     <div className="container mx-auto p-4 space-y-8">
@@ -40,30 +78,42 @@ const TherapistDashboard: React.FC = () => {
           </CardHeader>
           <CardContent>
             <div className="space-y-4">
-              {therapist.children?.map((child: any) => (
-                <div key={child.id} className="flex items-center justify-between">
-                  <div className="flex items-center space-x-3">
-                    <div className="w-10 h-10 rounded-full overflow-hidden">
-                      <img 
-                        src={child.avatarUrl} 
-                        alt={child.name} 
-                        className="w-full h-full object-cover"
-                      />
+              {children.length > 0 ? (
+                children.map((child) => (
+                  <div key={child.id} className="flex items-center justify-between">
+                    <div className="flex items-center space-x-3">
+                      <div className="w-10 h-10 rounded-full overflow-hidden">
+                        <img 
+                          src={child.avatarUrl} 
+                          alt={child.name} 
+                          className="w-full h-full object-cover"
+                        />
+                      </div>
+                      <div>
+                        <p className="font-medium">{child.name}</p>
+                        <p className="text-xs text-gray-500">Age: {child.age}</p>
+                      </div>
                     </div>
-                    <div>
-                      <p className="font-medium">{child.name}</p>
-                      <p className="text-xs text-gray-500">Age: {child.age}</p>
-                    </div>
+                    <Link to={`/therapist/child/${child.id}`}>
+                      <Button variant="ghost" size="sm">
+                        View
+                      </Button>
+                    </Link>
                   </div>
-                  <Link to={`/therapist/child/${child.id}`}>
-                    <Button variant="ghost" size="sm">
-                      View
-                    </Button>
-                  </Link>
+                ))
+              ) : (
+                <div className="text-center py-4 text-gray-500">
+                  No children added yet
                 </div>
-              ))}
+              )}
               
-              <Button variant="outline" className="w-full mt-4" size="sm">
+              <Button 
+                variant="outline" 
+                className="w-full mt-4" 
+                size="sm" 
+                onClick={() => setIsAddChildDialogOpen(true)}
+              >
+                <Plus className="h-4 w-4 mr-2" />
                 Add Child
               </Button>
             </div>
@@ -77,25 +127,31 @@ const TherapistDashboard: React.FC = () => {
           </CardHeader>
           <CardContent>
             <div className="space-y-4">
-              {recentSessions.map(session => (
-                <div key={session.id} className="border-b pb-3 last:border-0">
-                  <div className="flex justify-between items-center">
-                    <p className="font-medium">{session.childName}</p>
-                    <span className="text-xs text-gray-500">{session.date}</span>
+              {recentSessions.length > 0 ? (
+                recentSessions.map(session => (
+                  <div key={session.id} className="border-b pb-3 last:border-0">
+                    <div className="flex justify-between items-center">
+                      <p className="font-medium">{session.childName}</p>
+                      <span className="text-xs text-gray-500">{session.date}</span>
+                    </div>
+                    <p className="text-sm capitalize">{session.gameType.replace('-', ' ')}</p>
+                    <div className="flex gap-1 mt-1">
+                      {session.emotions.map((emotion, idx) => (
+                        <span 
+                          key={idx} 
+                          className="text-xs px-2 py-0.5 bg-therapy-gray rounded-full capitalize"
+                        >
+                          {emotion}
+                        </span>
+                      ))}
+                    </div>
                   </div>
-                  <p className="text-sm capitalize">{session.gameType.replace('-', ' ')}</p>
-                  <div className="flex gap-1 mt-1">
-                    {session.emotions.map((emotion, idx) => (
-                      <span 
-                        key={idx} 
-                        className="text-xs px-2 py-0.5 bg-therapy-gray rounded-full capitalize"
-                      >
-                        {emotion}
-                      </span>
-                    ))}
-                  </div>
+                ))
+              ) : (
+                <div className="text-center py-4 text-gray-500">
+                  No recent sessions
                 </div>
-              ))}
+              )}
               <Link to="/therapist/sessions">
                 <Button variant="ghost" className="w-full" size="sm">
                   View All Sessions
@@ -112,21 +168,27 @@ const TherapistDashboard: React.FC = () => {
           </CardHeader>
           <CardContent>
             <div className="space-y-4">
-              {upcomingSessions.map(session => (
-                <div key={session.id} className="border-b pb-3 last:border-0">
-                  <div className="flex justify-between items-center">
-                    <p className="font-medium">{session.childName}</p>
-                    <Button variant="ghost" size="sm">
-                      Start
-                    </Button>
+              {upcomingSessions.length > 0 ? (
+                upcomingSessions.map(session => (
+                  <div key={session.id} className="border-b pb-3 last:border-0">
+                    <div className="flex justify-between items-center">
+                      <p className="font-medium">{session.childName}</p>
+                      <Button variant="ghost" size="sm">
+                        Start
+                      </Button>
+                    </div>
+                    <div className="flex space-x-2 text-sm text-gray-500">
+                      <span>{session.date}</span>
+                      <span>•</span>
+                      <span>{session.time}</span>
+                    </div>
                   </div>
-                  <div className="flex space-x-2 text-sm text-gray-500">
-                    <span>{session.date}</span>
-                    <span>•</span>
-                    <span>{session.time}</span>
-                  </div>
+                ))
+              ) : (
+                <div className="text-center py-4 text-gray-500">
+                  No upcoming sessions
                 </div>
-              ))}
+              )}
               <Link to="/therapist/schedule">
                 <Button variant="outline" className="w-full" size="sm">
                   View Schedule
@@ -244,6 +306,59 @@ const TherapistDashboard: React.FC = () => {
           </CardContent>
         </Card>
       </div>
+
+      {/* Add Child Dialog */}
+      <Dialog open={isAddChildDialogOpen} onOpenChange={setIsAddChildDialogOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Add New Child</DialogTitle>
+            <DialogDescription>
+              Enter the child's information below to add them to your client list.
+            </DialogDescription>
+          </DialogHeader>
+          
+          <div className="space-y-4 py-4">
+            <div className="space-y-2">
+              <Label htmlFor="child-name">Child's Name</Label>
+              <Input
+                id="child-name"
+                placeholder="Enter name"
+                value={newChildName}
+                onChange={(e) => setNewChildName(e.target.value)}
+              />
+            </div>
+            
+            <div className="space-y-2">
+              <Label htmlFor="child-age">Age</Label>
+              <Input
+                id="child-age"
+                type="number"
+                placeholder="Enter age"
+                min="1"
+                max="18"
+                value={newChildAge}
+                onChange={(e) => setNewChildAge(e.target.value)}
+              />
+            </div>
+          </div>
+          
+          <DialogFooter>
+            <Button 
+              variant="outline" 
+              onClick={() => setIsAddChildDialogOpen(false)}
+              disabled={isSubmitting}
+            >
+              Cancel
+            </Button>
+            <Button 
+              onClick={handleAddChild}
+              disabled={isSubmitting}
+            >
+              {isSubmitting ? "Adding..." : "Add Child"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 };
