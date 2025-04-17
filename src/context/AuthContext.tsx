@@ -98,12 +98,12 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
       
       if (role === 'therapist') {
         user = userStorage.therapists.find(t => 
-          t.email.toLowerCase() === email.toLowerCase() && password === 'password' // In a real app, compare hashed passwords
+          t.email.toLowerCase() === email.toLowerCase() && t.password === password
         );
       } else {
-        // For children, we'll just use the name as identifier for simplicity
+        // For children, use name/username as identifier
         user = userStorage.children.find(c => 
-          c.name.toLowerCase() === email.toLowerCase() && password === 'password' // In a real app, compare hashed passwords
+          c.name.toLowerCase() === email.toLowerCase() && c.password === password
         );
       }
       
@@ -113,8 +113,10 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
       
       setCurrentUser(user);
       localStorage.setItem('therapy-current-user', JSON.stringify(user));
+      toast.success('Login successful!');
     } catch (error) {
       console.error('Login error', error);
+      toast.error(error instanceof Error ? error.message : 'Login failed');
       throw error;
     } finally {
       setIsLoading(false);
@@ -142,6 +144,7 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
           name: data.name || 'New Therapist',
           role: 'therapist',
           email: (data as Partial<Therapist>).email || '',
+          password: (data as Partial<Therapist>).password || '',
           avatarUrl: `https://api.dicebear.com/7.x/personas/svg?seed=t${Date.now()}`,
           children: []
         };
@@ -173,6 +176,7 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
           role: 'child',
           age: (data as Partial<Child>).age || 5,
           therapistId: therapistId,
+          password: (data as Partial<Child>).password || '',
           avatarUrl: `https://api.dicebear.com/7.x/personas/svg?seed=c${Date.now()}`
         };
         
@@ -202,12 +206,16 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
     }
   };
 
-  const addChild = async (childData: Partial<Child>) => {
+  const addChild = async (childData: Partial<Child>): Promise<void> => {
     setIsLoading(true);
     
     try {
       if (!currentUser || currentUser.role !== 'therapist') {
         throw new Error('Only therapists can add children');
+      }
+      
+      if (!childData.name || !childData.password) {
+        throw new Error('Child name and password are required');
       }
       
       const newStorage = { ...userStorage };
@@ -223,10 +231,11 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
       
       const newChild: Child = {
         id: `c${Date.now()}`,
-        name: childData.name || 'New Child',
+        name: childData.name,
         role: 'child',
         age: childData.age || 5,
         therapistId: currentUser.id,
+        password: childData.password,
         avatarUrl: `https://api.dicebear.com/7.x/personas/svg?seed=c${Date.now()}`
       };
       
@@ -244,11 +253,11 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
       
       // Update the current user if it's the therapist
       if (currentUser.role === 'therapist') {
-        const updatedUser = { ...currentUser };
+        const updatedUser = { ...currentUser } as Therapist;
         if (!updatedUser.children) {
           updatedUser.children = [];
         }
-        (updatedUser as Therapist).children?.push(newChild);
+        updatedUser.children.push(newChild);
         setCurrentUser(updatedUser);
         localStorage.setItem('therapy-current-user', JSON.stringify(updatedUser));
       }
@@ -257,7 +266,6 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
       localStorage.setItem('therapy-app-users', JSON.stringify(newStorage));
       
       toast.success(`Child ${newChild.name} added successfully!`);
-      return newChild;
     } catch (error) {
       console.error('Error adding child', error);
       toast.error(error instanceof Error ? error.message : 'Failed to add child');

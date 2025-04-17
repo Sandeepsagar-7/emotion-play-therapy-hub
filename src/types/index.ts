@@ -6,11 +6,13 @@ export interface User {
   name: string;
   role: UserRole;
   avatarUrl?: string;
+  password?: string;
 }
 
 export interface Therapist extends User {
   role: 'therapist';
   email: string;
+  password: string;
   children?: Child[];
 }
 
@@ -18,6 +20,24 @@ export interface Child extends User {
   role: 'child';
   age?: number;
   therapistId: string;
+  password: string;
+  gameStats?: GameStats;
+}
+
+export interface GameStats {
+  memoryMatch?: GameTypeStats;
+  wordBuilder?: GameTypeStats;
+  soundMatch?: GameTypeStats;
+  rhymeTime?: GameTypeStats;
+  wordScramble?: GameTypeStats;
+}
+
+export interface GameTypeStats {
+  sessionsPlayed: number;
+  averageScore: number;
+  bestScore: number;
+  timeSpent: number; // in minutes
+  lastPlayed?: string;
 }
 
 export interface EmotionData {
@@ -58,4 +78,17 @@ export interface MemoryCard {
   emoji: string;
   matched: boolean;
   flipped: boolean;
+}
+
+export interface ScheduledSession {
+  id: string;
+  childId: string;
+  childName: string;
+  date: string;
+  timeStart: string;
+  timeEnd: string;
+  gameType: GameType;
+  difficulty: 'beginner' | 'intermediate' | 'expert';
+  notes?: string;
+  completed: boolean;
 }
