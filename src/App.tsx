@@ -1,10 +1,11 @@
 
+import React from "react";
 import { Toaster } from "@/components/ui/toaster";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
-import { AuthProvider } from "./context/AuthContext";
+import { AuthProvider, useAuth } from "./context/AuthContext";
 import Index from "./pages/Index";
 import NotFound from "./pages/NotFound";
 import Header from "./components/common/Header";
@@ -51,27 +52,6 @@ const ProtectedRoute = ({
   }
   
   return <>{children}</>;
-};
-
-// Access useAuth hook
-const useAuth = () => {
-  const context = React.useContext(React.createContext({
-    user: null,
-    isAuthenticated: false
-  }));
-  
-  // This is just a placeholder for the actual hook implementation
-  // The real implementation comes from AuthContext
-  return {
-    user: window.localStorage.getItem('currentUser') 
-      ? JSON.parse(window.localStorage.getItem('currentUser') || '{}') 
-      : null,
-    isAuthenticated: !!window.localStorage.getItem('currentUser'),
-    isLoading: false,
-    currentUser: window.localStorage.getItem('currentUser') 
-      ? JSON.parse(window.localStorage.getItem('currentUser') || '{}') 
-      : null,
-  };
 };
 
 // Layout with Header
