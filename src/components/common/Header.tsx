@@ -13,9 +13,9 @@ import {
 import { LogOut, User } from 'lucide-react';
 
 const Header: React.FC = () => {
-  const { currentUser, logout, isAuthenticated } = useAuth();
+  const { user, logout, isAuthenticated } = useAuth();
 
-  if (!isAuthenticated) {
+  if (!isAuthenticated || !user) {
     return (
       <header className="bg-white shadow-sm py-4">
         <div className="container mx-auto flex justify-between items-center px-4">
@@ -42,7 +42,7 @@ const Header: React.FC = () => {
         </Link>
         
         <div className="flex items-center space-x-4">
-          {currentUser.role === 'therapist' && (
+          {user.role === 'therapist' && (
             <nav>
               <ul className="flex space-x-6">
                 <li>
@@ -64,7 +64,7 @@ const Header: React.FC = () => {
             </nav>
           )}
           
-          {currentUser.role === 'child' && (
+          {user.role === 'child' && (
             <nav>
               <ul className="flex space-x-6">
                 <li>
@@ -90,16 +90,16 @@ const Header: React.FC = () => {
             <DropdownMenuTrigger asChild>
               <Button variant="ghost" className="relative h-10 w-10 rounded-full">
                 <Avatar>
-                  <AvatarImage src={currentUser.avatarUrl} />
-                  <AvatarFallback>{currentUser.name.charAt(0)}</AvatarFallback>
+                  <AvatarImage src={user.avatarUrl} />
+                  <AvatarFallback>{user.name.charAt(0)}</AvatarFallback>
                 </Avatar>
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end">
               <div className="flex items-center justify-start gap-2 p-2">
                 <div className="flex flex-col space-y-1 leading-none">
-                  <p className="font-medium">{currentUser.name}</p>
-                  <p className="text-sm text-muted-foreground capitalize">{currentUser.role}</p>
+                  <p className="font-medium">{user.name}</p>
+                  <p className="text-sm text-muted-foreground capitalize">{user.role}</p>
                 </div>
               </div>
               <DropdownMenuItem asChild>

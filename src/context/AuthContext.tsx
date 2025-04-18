@@ -13,6 +13,7 @@ interface AuthContextType {
   addChild: (childData: Omit<Child, 'id'>) => void;
   getChildById: (childId: string) => Child | null;
   updateChildData: (childId: string, updatedData: Partial<Child>) => void;
+  getChildren: () => Child[]; // Added missing function
 }
 
 const AuthContext = createContext<AuthContextType>({
@@ -26,6 +27,7 @@ const AuthContext = createContext<AuthContextType>({
   addChild: () => {},
   getChildById: () => null,
   updateChildData: () => {},
+  getChildren: () => [] // Added missing function
 });
 
 export const useAuth = () => useContext(AuthContext);
@@ -155,12 +157,26 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
     return false;
   };
   
+  // Get all children (for therapist dashboard)
+  const getChildren = () => {
+    if (user && user.role === 'therapist') {
+      return allChildren.filter(child => child.therapistId === user.id);
+    }
+    return [];
+  };
+  
   // Add a child (from therapist dashboard)
   const addChild = (childData: Omit<Child, 'id'>) => {
+    if (!user || user.role !== 'therapist') {
+      console.error('Only therapists can add children');
+      return;
+    }
+    
     const newChild: Child = {
       ...childData,
       id: `c-${Date.now()}`,
       role: 'child',
+      therapistId: user.id, // Add the therapist ID
       gameStats: {
         memoryMatch: {
           sessionsPlayed: 0,
@@ -305,7 +321,8 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
         register,
         addChild,
         getChildById,
-        updateChildData
+        updateChildData,
+        getChildren
       }}
     >
       {children}
