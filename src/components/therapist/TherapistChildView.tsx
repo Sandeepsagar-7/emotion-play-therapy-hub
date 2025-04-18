@@ -1,265 +1,277 @@
 
-import React, { useState } from 'react';
-import { useParams } from 'react-router-dom';
-import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { ArrowLeft, BarChart, Calendar, Pencil } from 'lucide-react';
-import { useNavigate } from 'react-router-dom';
+import React, { useState, useEffect, ChangeEvent } from 'react';
+import { useParams, Link } from 'react-router-dom';
 import { useAuth } from '@/context/AuthContext';
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogDescription } from '@/components/ui/dialog';
-import { Label } from '@/components/ui/label';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { toast } from 'sonner';
+import { Textarea } from '@/components/ui/textarea';
+import { Child, GameSession, EmotionData } from '@/types';
+import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer, BarChart, Bar } from 'recharts';
+import { BookOpen, Clock, Calendar, Award, ArrowLeft } from 'lucide-react';
 
-const TherapistChildView = () => {
-  const { childId } = useParams();
-  const navigate = useNavigate();
-  const { getChildren } = useAuth();
-  
-  const children = getChildren();
-  const child = children.find(c => c.id === childId);
-  
-  const [isAddNoteDialogOpen, setIsAddNoteDialogOpen] = useState(false);
-  const [noteTitle, setNoteTitle] = useState('');
-  const [noteContent, setNoteContent] = useState('');
-  const [isSubmitting, setIsSubmitting] = useState(false);
-  
-  const handleAddNote = () => {
-    if (!noteTitle.trim() || !noteContent.trim()) {
-      toast.error("Please fill in all fields");
-      return;
+const TherapistChildView: React.FC = () => {
+  const { childId } = useParams<{ childId: string }>();
+  const { getChildById, updateChildData } = useAuth();
+  const [child, setChild] = useState<Child | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [sessions, setSessions] = useState<GameSession[]>([]);
+  const [notes, setNotes] = useState('');
+  const [goals, setGoals] = useState('');
+  const [emotionData, setEmotionData] = useState<EmotionData[]>([]);
+
+  useEffect(() => {
+    if (childId) {
+      const childData = getChildById(childId);
+      if (childData) {
+        setChild(childData);
+        
+        // Initialize notes and goals if stored
+        setNotes(childData.notes || '');
+        setGoals(childData.goals || '');
+      }
     }
-    
-    setIsSubmitting(true);
-    
-    // Simulate API call
-    setTimeout(() => {
-      toast.success("Note added successfully!");
-      setIsAddNoteDialogOpen(false);
-      setNoteTitle('');
-      setNoteContent('');
-      setIsSubmitting(false);
-    }, 1000);
+    setLoading(false);
+  }, [childId, getChildById]);
+
+  useEffect(() => {
+    // In a real app, this would fetch sessions from the backend
+    if (child) {
+      // For now, using empty array since we don't want dummy data
+      setSessions([]);
+      setEmotionData([]);
+    }
+  }, [child]);
+
+  const handleSaveNotes = () => {
+    if (child && childId) {
+      updateChildData(childId, { ...child, notes });
+    }
   };
-  
+
+  const handleSaveGoals = () => {
+    if (child && childId) {
+      updateChildData(childId, { ...child, goals });
+    }
+  };
+
+  if (loading) {
+    return <div className="container mx-auto p-4">Loading child data...</div>;
+  }
+
   if (!child) {
     return (
       <div className="container mx-auto p-4">
-        <div className="flex items-center mb-6">
-          <Button variant="ghost" className="mr-2" onClick={() => navigate('/therapist')}>
-            <ArrowLeft size={18} />
+        <h1 className="text-2xl font-bold mb-4">Child not found</h1>
+        <p>The child you're looking for doesn't exist.</p>
+        <Link to="/therapist">
+          <Button className="mt-4">
+            <ArrowLeft className="mr-2 h-4 w-4" /> Back to Dashboard
           </Button>
-          <h1 className="text-3xl font-bold">Child Not Found</h1>
-        </div>
-        <p>The child you are looking for does not exist or you don't have access to their profile.</p>
+        </Link>
       </div>
     );
   }
 
   return (
     <div className="container mx-auto p-4">
-      <div className="flex items-center mb-6">
-        <Button variant="ghost" className="mr-2" onClick={() => navigate('/therapist')}>
-          <ArrowLeft size={18} />
-        </Button>
+      <div className="mb-6">
+        <Link to="/therapist">
+          <Button variant="outline" className="mb-4">
+            <ArrowLeft className="mr-2 h-4 w-4" /> Back to Dashboard
+          </Button>
+        </Link>
         <h1 className="text-3xl font-bold">{child.name}'s Profile</h1>
+        <p className="text-gray-500">Age: {child.age || 'Not specified'}</p>
       </div>
-      
-      <div className="grid grid-cols-1 lg:grid-cols-4 gap-6">
-        <div className="lg:col-span-1">
+
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-8">
+        <div className="lg:col-span-2">
           <Card>
-            <CardContent className="pt-6">
-              <div className="flex flex-col items-center text-center">
-                <div className="w-32 h-32 rounded-full overflow-hidden mb-4">
-                  <img 
-                    src={child.avatarUrl} 
-                    alt={child.name} 
-                    className="w-full h-full object-cover"
-                  />
-                </div>
-                <h2 className="text-2xl font-bold">{child.name}</h2>
-                <p className="text-gray-500 mt-1">Age: {child.age}</p>
-                
-                <div className="mt-6 w-full">
-                  <Button className="w-full flex items-center justify-center" variant="outline">
-                    <Pencil size={16} className="mr-2" />
-                    Edit Profile
-                  </Button>
-                </div>
-              </div>
-              
-              <div className="mt-8">
-                <h3 className="font-medium mb-2">Details</h3>
-                <div className="space-y-2">
-                  <div className="flex justify-between text-sm">
-                    <span className="text-gray-500">Sessions</span>
-                    <span>0</span>
-                  </div>
-                  <div className="flex justify-between text-sm">
-                    <span className="text-gray-500">Games Played</span>
-                    <span>0</span>
-                  </div>
-                  <div className="flex justify-between text-sm">
-                    <span className="text-gray-500">Avg. Engagement</span>
-                    <span>-</span>
-                  </div>
-                  <div className="flex justify-between text-sm">
-                    <span className="text-gray-500">Joy Score</span>
-                    <span>-</span>
-                  </div>
-                </div>
-              </div>
-            </CardContent>
-          </Card>
-          
-          <Card className="mt-6">
             <CardHeader>
-              <CardTitle className="text-lg">Actions</CardTitle>
+              <CardTitle className="flex items-center gap-2">
+                <Award className="h-5 w-5" /> Progress Overview
+              </CardTitle>
             </CardHeader>
-            <CardContent className="space-y-4">
-              <Button className="w-full flex items-center justify-center" onClick={() => navigate('/therapist/schedule')}>
-                <Calendar size={16} className="mr-2" />
-                Schedule Session
-              </Button>
-              
-              <Button className="w-full flex items-center justify-center" variant="outline">
-                <BarChart size={16} className="mr-2" />
-                Generate Report
-              </Button>
+            <CardContent>
+              <div className="h-[300px]">
+                {emotionData.length > 0 ? (
+                  <ResponsiveContainer width="100%" height="100%">
+                    <LineChart
+                      data={emotionData}
+                      margin={{ top: 5, right: 30, left: 20, bottom: 5 }}
+                    >
+                      <CartesianGrid strokeDasharray="3 3" />
+                      <XAxis dataKey="timestamp" />
+                      <YAxis />
+                      <Tooltip />
+                      <Legend />
+                      <Line type="monotone" dataKey="intensity" stroke="#8884d8" />
+                    </LineChart>
+                  </ResponsiveContainer>
+                ) : (
+                  <div className="flex flex-col items-center justify-center h-full text-center">
+                    <p className="mb-2 text-gray-500">No emotion data recorded yet</p>
+                    <p className="text-sm text-gray-400">
+                      Data will appear when {child.name} completes game sessions with emotion detection
+                    </p>
+                  </div>
+                )}
+              </div>
             </CardContent>
           </Card>
         </div>
-        
-        <div className="lg:col-span-3">
-          <Tabs defaultValue="progress">
-            <TabsList className="mb-6">
-              <TabsTrigger value="progress">Progress</TabsTrigger>
-              <TabsTrigger value="sessions">Sessions</TabsTrigger>
-              <TabsTrigger value="notes">Notes</TabsTrigger>
-            </TabsList>
-            
-            <TabsContent value="progress">
-              <Card>
-                <CardHeader>
-                  <CardTitle>Emotional Progress</CardTitle>
-                </CardHeader>
-                <CardContent>
-                  <p className="text-gray-500 mb-6">
-                    Visualize {child.name}'s emotional development over time.
-                  </p>
-                  
-                  <div className="text-center py-10 text-gray-500">
-                    No progress data available yet.
-                    <br />
-                    Data will appear when {child.name} completes sessions.
-                  </div>
-                  
-                  <h3 className="text-lg font-medium mt-8 mb-4">Game Performance</h3>
-                  
-                  <div className="text-center py-6 text-gray-500">
-                    No game performance data available yet.
-                  </div>
-                </CardContent>
-              </Card>
-            </TabsContent>
-            
-            <TabsContent value="sessions">
-              <Card>
-                <CardHeader>
-                  <CardTitle>Session History</CardTitle>
-                </CardHeader>
-                <CardContent>
-                  <p className="text-gray-500 mb-6">
-                    View {child.name}'s past sessions and outcomes.
-                  </p>
-                  
-                  <div className="text-center py-10 text-gray-500">
-                    No session history available yet.
-                    <br />
-                    Session data will appear here after {child.name} completes sessions.
-                  </div>
-                </CardContent>
-              </Card>
-            </TabsContent>
-            
-            <TabsContent value="notes">
-              <Card>
-                <CardHeader>
-                  <CardTitle>Therapist Notes</CardTitle>
-                </CardHeader>
-                <CardContent>
-                  <p className="text-gray-500 mb-6">
-                    Record and track observations and notes for {child.name}.
-                  </p>
-                  
-                  <div className="text-center py-10 text-gray-500 mb-4">
-                    No notes available yet.
-                    <br />
-                    Add notes to track {child.name}'s progress.
-                  </div>
-                  
-                  <div className="mt-6">
-                    <Button onClick={() => setIsAddNoteDialogOpen(true)}>Add New Note</Button>
-                  </div>
-                </CardContent>
-              </Card>
-            </TabsContent>
-          </Tabs>
+
+        <div>
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <BookOpen className="h-5 w-5" /> Therapeutic Goals
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              <Textarea
+                id="goals"
+                placeholder="Enter therapeutic goals for this child"
+                value={goals}
+                onChange={(e) => setGoals(e.target.value)}
+                className="mb-4"
+              />
+              <Button onClick={handleSaveGoals}>Save Goals</Button>
+            </CardContent>
+          </Card>
         </div>
       </div>
 
-      {/* Add Note Dialog */}
-      <Dialog open={isAddNoteDialogOpen} onOpenChange={setIsAddNoteDialogOpen}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>Add Therapist Note</DialogTitle>
-            <DialogDescription>
-              Record your observations and assessments for {child.name}.
-            </DialogDescription>
-          </DialogHeader>
-          
-          <div className="space-y-4 py-4">
-            <div className="space-y-2">
-              <Label htmlFor="note-title">Note Title</Label>
-              <Input
-                id="note-title"
-                placeholder="Enter note title"
-                value={noteTitle}
-                onChange={(e) => setNoteTitle(e.target.value)}
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-8">
+        <div className="lg:col-span-2">
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <Calendar className="h-5 w-5" /> Recent Sessions
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              {sessions.length > 0 ? (
+                <div className="space-y-4">
+                  {sessions.map((session) => (
+                    <div key={session.id} className="border rounded-lg p-3">
+                      <div className="flex justify-between">
+                        <div className="font-medium">{session.gameType.replace('-', ' ')}</div>
+                        <div className="text-sm text-gray-500">
+                          {new Date(session.startTime).toLocaleDateString()}
+                        </div>
+                      </div>
+                      <div className="grid grid-cols-3 mt-2">
+                        <div className="text-sm">
+                          <span className="text-gray-500">Score:</span> {session.score}
+                        </div>
+                        <div className="text-sm">
+                          <span className="text-gray-500">Difficulty:</span>{' '}
+                          {session.difficulty}
+                        </div>
+                        <div className="text-sm">
+                          <span className="text-gray-500">Duration:</span>{' '}
+                          {session.endTime
+                            ? `${Math.round(
+                                (new Date(session.endTime).getTime() -
+                                  new Date(session.startTime).getTime()) /
+                                  (1000 * 60)
+                              )} mins`
+                            : 'In progress'}
+                        </div>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <div className="text-center py-8 text-gray-500">
+                  No sessions recorded yet. Sessions will appear when {child.name} plays games.
+                </div>
+              )}
+            </CardContent>
+          </Card>
+        </div>
+
+        <div>
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <Clock className="h-5 w-5" /> Session Notes
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              <Textarea
+                id="notes"
+                placeholder="Enter notes about this child's progress"
+                value={notes}
+                onChange={(e) => setNotes(e.target.value)}
+                className="mb-4"
               />
+              <Button onClick={handleSaveNotes}>Save Notes</Button>
+            </CardContent>
+          </Card>
+        </div>
+      </div>
+
+      <div className="mb-8">
+        <Card>
+          <CardHeader>
+            <CardTitle>Game Performance</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <div className="h-[300px]">
+              {sessions.length > 0 ? (
+                <ResponsiveContainer width="100%" height="100%">
+                  <BarChart
+                    data={[
+                      { name: 'Memory Match', score: 0 },
+                      { name: 'Word Scramble', score: 0 },
+                      { name: 'Sound Match', score: 0 },
+                      { name: 'Spell Bee', score: 0 },
+                      { name: 'Word Play', score: 0 },
+                      { name: 'Rhyme Time', score: 0 }
+                    ].map(game => {
+                      const relevantSessions = sessions.filter(s => 
+                        s.gameType.toLowerCase().includes(game.name.toLowerCase().replace(' ', '-'))
+                      );
+                      
+                      if (relevantSessions.length > 0) {
+                        const totalScore = relevantSessions.reduce((sum, s) => sum + (s.score || 0), 0);
+                        return {
+                          ...game,
+                          score: Math.round(totalScore / relevantSessions.length)
+                        };
+                      }
+                      return game;
+                    })}
+                    margin={{ top: 5, right: 20, left: 20, bottom: 5 }}
+                  >
+                    <CartesianGrid strokeDasharray="3 3" />
+                    <XAxis dataKey="name" />
+                    <YAxis />
+                    <Tooltip />
+                    <Bar dataKey="score" fill="#8884d8" />
+                  </BarChart>
+                </ResponsiveContainer>
+              ) : (
+                <div className="flex flex-col items-center justify-center h-full text-center">
+                  <p className="mb-2 text-gray-500">No game data recorded yet</p>
+                  <p className="text-sm text-gray-400">
+                    Data will appear when {child.name} plays games
+                  </p>
+                </div>
+              )}
             </div>
-            
-            <div className="space-y-2">
-              <Label htmlFor="note-content">Content</Label>
-              <Input
-                id="note-content"
-                placeholder="Enter note content"
-                value={noteContent}
-                onChange={(e) => setNoteContent(e.target.value)}
-                className="min-h-[100px]"
-                multiline
-              />
-            </div>
-          </div>
-          
-          <DialogFooter>
-            <Button 
-              variant="outline" 
-              onClick={() => setIsAddNoteDialogOpen(false)}
-              disabled={isSubmitting}
-            >
-              Cancel
-            </Button>
-            <Button 
-              onClick={handleAddNote}
-              disabled={isSubmitting}
-            >
-              {isSubmitting ? "Saving..." : "Save Note"}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+          </CardContent>
+        </Card>
+      </div>
+
+      <div className="flex justify-end">
+        <Link to={`/therapist/schedule/${childId}`}>
+          <Button>Schedule Sessions</Button>
+        </Link>
+      </div>
     </div>
   );
 };

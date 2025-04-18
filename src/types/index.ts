@@ -22,6 +22,8 @@ export interface Child extends User {
   therapistId: string;
   password: string;
   gameStats?: GameStats;
+  notes?: string;
+  goals?: string;
 }
 
 export interface GameStats {
@@ -62,7 +64,9 @@ export type GameType =
   | 'word-builder'
   | 'sound-match'
   | 'rhyme-time'
-  | 'word-scramble';
+  | 'word-scramble'
+  | 'spell-bee'
+  | 'word-play';
 
 export interface GameMetadata {
   id: GameType;

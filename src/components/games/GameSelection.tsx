@@ -1,5 +1,5 @@
 
-import React from 'react';
+import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Card, CardContent } from '@/components/ui/card';
 import { GameMetadata } from '@/types';
@@ -9,10 +9,12 @@ import {
   MessageSquareText,
   Music,
   Sparkles,
-  Lock
+  VolumeX
 } from 'lucide-react';
 
 const GameSelection: React.FC = () => {
+  const [difficulty, setDifficulty] = useState<'beginner' | 'intermediate' | 'expert'>('beginner');
+  
   const games: GameMetadata[] = [
     {
       id: 'memory-match',
@@ -23,12 +25,12 @@ const GameSelection: React.FC = () => {
       available: true
     },
     {
-      id: 'word-builder',
-      name: 'Word Builder',
-      description: 'Drag and drop letters to form words',
+      id: 'word-scramble',
+      name: 'Word Scramble',
+      description: 'Unscramble the letters to form words',
       iconName: 'MessageSquareText',
       color: 'bg-therapy-blue',
-      available: false
+      available: true
     },
     {
       id: 'sound-match',
@@ -36,7 +38,7 @@ const GameSelection: React.FC = () => {
       description: 'Match sounds with the right pictures',
       iconName: 'Music',
       color: 'bg-therapy-yellow',
-      available: false
+      available: true
     },
     {
       id: 'rhyme-time',
@@ -44,12 +46,12 @@ const GameSelection: React.FC = () => {
       description: 'Find words that rhyme together',
       iconName: 'Brain',
       color: 'bg-therapy-peach',
-      available: false
+      available: true
     },
     {
-      id: 'word-scramble',
-      name: 'Word Scramble',
-      description: 'Unscramble the letters to form words',
+      id: 'word-builder',
+      name: 'Word Builder',
+      description: 'Drag and drop letters to form words',
       iconName: 'Sparkles',
       color: 'bg-therapy-pink',
       available: false
@@ -73,6 +75,10 @@ const GameSelection: React.FC = () => {
     }
   };
 
+  const handleDifficultyChange = (level: 'beginner' | 'intermediate' | 'expert') => {
+    setDifficulty(level);
+  };
+
   return (
     <div className="container mx-auto p-4">
       <div className="text-center mb-10 animate-fade-in">
@@ -82,11 +88,35 @@ const GameSelection: React.FC = () => {
         <p className="text-xl">Select a fun game to play and practice your emotion skills!</p>
       </div>
       
+      <div className="bg-therapy-yellow rounded-3xl p-6 mb-8">
+        <h2 className="text-2xl font-bubblegum mb-3">Choose Your Difficulty</h2>
+        <div className="flex justify-center gap-6 flex-wrap">
+          <button 
+            className={`transition-all py-3 px-6 rounded-xl shadow-md ${difficulty === 'beginner' ? 'bg-therapy-green' : 'bg-therapy-gray hover:bg-therapy-green/60'}`}
+            onClick={() => handleDifficultyChange('beginner')}
+          >
+            <div className="text-lg font-bubblegum">Beginner</div>
+          </button>
+          <button 
+            className={`transition-all py-3 px-6 rounded-xl shadow-md ${difficulty === 'intermediate' ? 'bg-therapy-orange' : 'bg-therapy-gray hover:bg-therapy-orange/60'}`}
+            onClick={() => handleDifficultyChange('intermediate')}
+          >
+            <div className="text-lg font-bubblegum">Intermediate</div>
+          </button>
+          <button 
+            className={`transition-all py-3 px-6 rounded-xl shadow-md ${difficulty === 'expert' ? 'bg-therapy-purple' : 'bg-therapy-gray hover:bg-therapy-purple/60'}`}
+            onClick={() => handleDifficultyChange('expert')}
+          >
+            <div className="text-lg font-bubblegum">Expert</div>
+          </button>
+        </div>
+      </div>
+      
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-8 mb-10">
         {games.map((game) => (
           <div key={game.id} className="col-span-1">
             {game.available ? (
-              <Link to={`/games/${game.id}`}>
+              <Link to={`/games/${game.id}`} state={{ difficulty }}>
                 <Card className="game-card group h-full">
                   <CardContent className="flex flex-col items-center justify-center p-6 h-full">
                     <div className={`${game.color} p-5 rounded-full mb-4 group-hover:scale-110 transition-transform`}>
@@ -107,7 +137,7 @@ const GameSelection: React.FC = () => {
                   <div className={`${game.color} bg-opacity-60 p-5 rounded-full mb-4 relative`}>
                     {getIcon(game.iconName)}
                     <div className="absolute inset-0 flex items-center justify-center">
-                      <Lock className="h-6 w-6 text-gray-700" />
+                      <VolumeX className="h-6 w-6 text-gray-700" />
                     </div>
                   </div>
                   <h3 className="text-2xl font-bubblegum mb-2">{game.name}</h3>
@@ -123,18 +153,28 @@ const GameSelection: React.FC = () => {
         ))}
       </div>
 
-      <div className="bg-therapy-yellow rounded-3xl p-6 mb-8">
-        <h2 className="text-2xl font-bubblegum mb-3">Choose Your Difficulty</h2>
-        <div className="flex justify-center gap-6 flex-wrap">
-          <button className="bg-therapy-green hover:bg-opacity-80 transition-all py-3 px-6 rounded-xl shadow-md">
-            <div className="text-lg font-bubblegum">Beginner</div>
-          </button>
-          <button className="bg-therapy-orange hover:bg-opacity-80 transition-all py-3 px-6 rounded-xl shadow-md">
-            <div className="text-lg font-bubblegum">Intermediate</div>
-          </button>
-          <button className="bg-therapy-purple hover:bg-opacity-80 transition-all py-3 px-6 rounded-xl shadow-md">
-            <div className="text-lg font-bubblegum">Expert</div>
-          </button>
+      <div className="bg-white rounded-3xl shadow p-6 mb-8">
+        <h2 className="text-2xl font-bubblegum mb-3 text-center">Game Descriptions</h2>
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+          <div className="p-4 bg-therapy-gray rounded-xl">
+            <h3 className="text-xl font-bold mb-2">Memory Match</h3>
+            <p>Match pairs of emotion cards to test your visual memory. The game helps improve recognition of emotional expressions.</p>
+          </div>
+          
+          <div className="p-4 bg-therapy-gray rounded-xl">
+            <h3 className="text-xl font-bold mb-2">Word Scramble</h3>
+            <p>Unscramble letters to form words related to emotions and communication. Great for vocabulary building.</p>
+          </div>
+          
+          <div className="p-4 bg-therapy-gray rounded-xl">
+            <h3 className="text-xl font-bold mb-2">Sound Match</h3>
+            <p>Listen to sounds and match them with the correct images. Improves auditory processing skills.</p>
+          </div>
+          
+          <div className="p-4 bg-therapy-gray rounded-xl">
+            <h3 className="text-xl font-bold mb-2">Rhyme Time</h3>
+            <p>Find words that rhyme together. Enhances phonological awareness and word recognition skills.</p>
+          </div>
         </div>
       </div>
     </div>
