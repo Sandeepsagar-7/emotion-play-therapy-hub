@@ -1,4 +1,3 @@
-
 import React, { useState, useEffect, useCallback } from 'react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
@@ -24,7 +23,7 @@ const wordsByLevel = {
     { word: 'happy', hint: 'Feeling joy', context: 'She was ____ when she received the gift.' },
     { word: 'climb', hint: 'To go up', context: 'They ____ to the top of the hill.' },
     { word: 'laugh', hint: 'Sound you make when something is funny', context: 'The joke made me ____.' },
-    { word: 'smile', hint: 'Expression on your face when you're happy', context: 'Her ____ brightened the room.' },
+    { word: 'smile', hint: 'Expression on your face when you\'re happy', context: 'Her ____ brightened the room.' },
     { word: 'brave', hint: 'Not afraid', context: 'The ____ firefighter saved the cat.' },
     { word: 'quiet', hint: 'Not making noise', context: 'Please be ____ in the library.' },
     { word: 'friend', hint: 'Someone you like to spend time with', context: 'My ____ came over to play.' },
@@ -41,7 +40,7 @@ const wordsByLevel = {
     { word: 'question', hint: 'Something you ask to get information', context: 'I have a ____ about homework.' },
     { word: 'surprise', hint: 'Something unexpected', context: 'The birthday party was a ____.' },
     { word: 'strength', hint: 'Power or ability', context: 'The athlete showed great ____.' },
-    { word: 'together', hint: 'In the same place or at the same time', context: 'Let's work ____ on this project.' },
+    { word: 'together', hint: 'In the same place or at the same time', context: 'Let\'s work ____ on this project.' },
     { word: 'probably', hint: 'Likely to happen', context: 'It will ____ rain tomorrow.' },
     { word: 'knowledge', hint: 'Information that you know', context: 'He has a lot of ____ about science.' },
     { word: 'difficult', hint: 'Not easy', context: 'The math problem was ____.' }
