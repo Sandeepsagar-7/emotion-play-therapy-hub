@@ -1,5 +1,21 @@
 
-@import url('https://fonts.googleapis.com/css2?family=Bubblegum+Sans&family=Quicksand:wght@300;400;500;600;700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Lexend:wght@300;400;500;600;700&display=swap');
+
+@font-face {
+  font-family: 'OpenDyslexic';
+  src: url('/fonts/OpenDyslexic-Regular.otf') format('opentype');
+  font-weight: normal;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'OpenDyslexic';
+  src: url('/fonts/OpenDyslexic-Bold.otf') format('opentype');
+  font-weight: bold;
+  font-style: normal;
+  font-display: swap;
+}
 
 @tailwind base;
 @tailwind components;
@@ -7,8 +23,8 @@
 
 @layer base {
   :root {
-    --background: 214 100% 98%;
-    --foreground: 222 47% 11%;
+    --background: 0 0% 100%;
+    --foreground: 222.2 84% 4.9%;
 
     --card: 0 0% 100%;
     --card-foreground: 222.2 84% 4.9%;
@@ -16,16 +32,16 @@
     --popover: 0 0% 100%;
     --popover-foreground: 222.2 84% 4.9%;
 
-    --primary: 262 83% 58%;
+    --primary: 270 100% 64.7%;
     --primary-foreground: 210 40% 98%;
 
-    --secondary: 186 100% 86%;
+    --secondary: 210 40% 96.1%;
     --secondary-foreground: 222.2 47.4% 11.2%;
 
     --muted: 210 40% 96.1%;
     --muted-foreground: 215.4 16.3% 46.9%;
 
-    --accent: 34 100% 75%;
+    --accent: 210 40% 96.1%;
     --accent-foreground: 222.2 47.4% 11.2%;
 
     --destructive: 0 84.2% 60.2%;
@@ -33,9 +49,26 @@
 
     --border: 214.3 31.8% 91.4%;
     --input: 214.3 31.8% 91.4%;
-    --ring: 262 83% 58%;
+    --ring: 222.2 84% 4.9%;
 
-    --radius: 1rem;
+    --radius: 0.5rem;
+
+    /* Therapy theme colors */
+    --therapy-vibrant-purple: #9b87f5;
+    --therapy-vibrant-blue: #7593ff; 
+    --therapy-yellow: #FFF2CC;
+    --therapy-orange: #FFD8B1;
+    --therapy-green: #D5ECD0;
+    --therapy-pink: #FFDDEE;
+    --therapy-purple: #E7E0FF;
+    --therapy-peach: #FFDAC1;
+    --therapy-gray: #F0F0F0;
+    
+    /* Additional vibrant colors for dyslexia-friendly UI */
+    --therapy-vibrant-green: #4caf50;
+    --therapy-vibrant-yellow: #ffc107;
+    --therapy-vibrant-orange: #ff9800;
+    --therapy-vibrant-red: #f44336;
   }
 
   .dark {
@@ -48,7 +81,7 @@
     --popover: 222.2 84% 4.9%;
     --popover-foreground: 210 40% 98%;
 
-    --primary: 262 83% 58%;
+    --primary: 210 40% 98%;
     --primary-foreground: 222.2 47.4% 11.2%;
 
     --secondary: 217.2 32.6% 17.5%;
@@ -57,7 +90,7 @@
     --muted: 217.2 32.6% 17.5%;
     --muted-foreground: 215 20.2% 65.1%;
 
-    --accent: 34 100% 75%;
+    --accent: 217.2 32.6% 17.5%;
     --accent-foreground: 210 40% 98%;
 
     --destructive: 0 62.8% 30.6%;
@@ -73,38 +106,67 @@
   * {
     @apply border-border;
   }
-
   body {
-    @apply bg-background text-foreground font-quicksand;
-  }
-
-  h1, h2, h3 {
-    @apply font-bubblegum;
+    @apply bg-background text-foreground;
   }
 }
 
-@layer components {
-  .btn-child {
-    @apply font-bubblegum bg-gradient-to-r from-therapy-vibrant-purple to-therapy-vibrant-blue text-white py-3 px-6 rounded-xl shadow-md hover:shadow-lg transform hover:-translate-y-1 transition-all duration-200 text-xl;
-  }
+/* Dyslexia-friendly font classes */
+.font-dyslexic {
+  font-family: 'OpenDyslexic', sans-serif;
+}
 
-  .btn-therapist {
-    @apply font-quicksand bg-therapy-vibrant-purple text-white py-2 px-4 rounded-lg shadow hover:bg-opacity-90 transition-all duration-200;
-  }
+.font-lexend {
+  font-family: 'Lexend', sans-serif;
+}
 
-  .card-child {
-    @apply bg-white rounded-3xl shadow-md p-6 border-2 border-therapy-blue;
-  }
+.font-bubblegum {
+  font-family: 'Lexend', sans-serif;
+  font-weight: 600;
+  letter-spacing: -0.5px;
+}
 
-  .card-therapist {
-    @apply bg-white rounded-lg shadow p-4;
-  }
+/* Animation classes */
+.animate-fade-in {
+  animation: fadeIn 0.5s ease-out;
+}
 
-  .input-field {
-    @apply rounded-lg border border-gray-300 px-4 py-2 focus:outline-none focus:ring-2 focus:ring-therapy-vibrant-purple;
-  }
+.animate-bounce {
+  animation: bounce 1s infinite;
+}
 
-  .game-card {
-    @apply bg-white rounded-3xl shadow-lg p-6 border-2 border-therapy-yellow cursor-pointer transform hover:-translate-y-2 transition-all duration-300 flex flex-col items-center justify-center;
+.backface-hidden {
+  backface-visibility: hidden;
+}
+
+.transform-style-preserve-3d {
+  transform-style: preserve-3d;
+}
+
+.rotate-y-180 {
+  transform: rotateY(180deg);
+}
+
+.perspective-500 {
+  perspective: 500px;
+}
+
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes bounce {
+  0%, 100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-5px);
   }
 }
