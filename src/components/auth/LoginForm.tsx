@@ -19,9 +19,9 @@ const LoginForm: React.FC = () => {
   const [isRegistering, setIsRegistering] = useState(false);
   
   // Therapist form state
+  const [therapistName, setTherapistName] = useState('');
   const [therapistEmail, setTherapistEmail] = useState('');
   const [therapistPassword, setTherapistPassword] = useState('');
-  const [therapistName, setTherapistName] = useState('');
   
   // Child form state
   const [childName, setChildName] = useState('');
@@ -34,16 +34,22 @@ const LoginForm: React.FC = () => {
     
     try {
       if (isRegistering) {
-        await register({
-          name: therapistName,
-          email: therapistEmail,
-        }, 'therapist');
-        toast.success('Registration successful! You are now logged in.');
+        const success = register(therapistName, therapistEmail, therapistPassword, 'therapist');
+        if (success) {
+          toast.success('Registration successful! You are now logged in.');
+          navigate('/therapist');
+        } else {
+          toast.error('Registration failed. Username may already exist.');
+        }
       } else {
-        await login(therapistEmail, therapistPassword, 'therapist');
-        toast.success('Login successful!');
+        const success = login(therapistName, therapistPassword);
+        if (success) {
+          toast.success('Login successful!');
+          navigate('/therapist');
+        } else {
+          toast.error('Invalid credentials. Please try again.');
+        }
       }
-      navigate('/therapist');
     } catch (error) {
       toast.error(error instanceof Error ? error.message : 'Authentication failed. Please try again.');
     } finally {
@@ -58,13 +64,15 @@ const LoginForm: React.FC = () => {
     try {
       if (isRegistering) {
         // Child registration requires a therapist ID which we don't have in this form
-        // This would typically be done from the therapist's interface
         toast.error('Child accounts must be created by a therapist');
-        return;
       } else {
-        await login(childName, childPassword, 'child');
-        toast.success('Login successful!');
-        navigate('/child');
+        const success = login(childName, childPassword);
+        if (success) {
+          toast.success('Login successful!');
+          navigate('/child');
+        } else {
+          toast.error('Invalid credentials. Please try again.');
+        }
       }
     } catch (error) {
       toast.error(error instanceof Error ? error.message : 'Authentication failed. Please try again.');
@@ -108,30 +116,30 @@ const LoginForm: React.FC = () => {
             
             <TabsContent value="therapist">
               <form onSubmit={handleTherapistLogin} className="space-y-4 mt-4">
+                <div className="space-y-2">
+                  <Label htmlFor="therapist-name">Name</Label>
+                  <Input 
+                    id="therapist-name" 
+                    placeholder="Enter your name" 
+                    value={therapistName}
+                    onChange={(e) => setTherapistName(e.target.value)}
+                    required
+                  />
+                </div>
+                
                 {isRegistering && (
                   <div className="space-y-2">
-                    <Label htmlFor="therapist-name">Full Name</Label>
+                    <Label htmlFor="therapist-email">Email</Label>
                     <Input 
-                      id="therapist-name" 
-                      placeholder="Enter your name" 
-                      value={therapistName}
-                      onChange={(e) => setTherapistName(e.target.value)}
+                      id="therapist-email" 
+                      type="email"
+                      placeholder="name@example.com" 
+                      value={therapistEmail}
+                      onChange={(e) => setTherapistEmail(e.target.value)}
                       required
                     />
                   </div>
                 )}
-                
-                <div className="space-y-2">
-                  <Label htmlFor="therapist-email">Email</Label>
-                  <Input 
-                    id="therapist-email" 
-                    type="email"
-                    placeholder="name@example.com" 
-                    value={therapistEmail}
-                    onChange={(e) => setTherapistEmail(e.target.value)}
-                    required
-                  />
-                </div>
                 
                 <div className="space-y-2">
                   <Label htmlFor="therapist-password">Password</Label>

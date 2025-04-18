@@ -52,6 +52,8 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
     if (storedChildren) {
       setAllChildren(JSON.parse(storedChildren));
     } else {
+      // Initialize with empty array
+      localStorage.setItem('childrenData', JSON.stringify([]));
       setAllChildren([]);
     }
     
@@ -59,11 +61,36 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
     if (storedTherapists) {
       setTherapists(JSON.parse(storedTherapists));
     } else {
+      // Initialize with empty array
+      localStorage.setItem('therapistsData', JSON.stringify([]));
       setTherapists([]);
     }
+
+    // Add a default therapist account for testing if none exists
+    setTimeout(() => {
+      const currentTherapists = JSON.parse(localStorage.getItem('therapistsData') || '[]');
+      if (currentTherapists.length === 0) {
+        const defaultTherapist: Therapist = {
+          id: `t-${Date.now()}`,
+          name: 'demo',
+          email: 'demo@example.com',
+          password: 'demo123',
+          role: 'therapist',
+          children: []
+        };
+        
+        localStorage.setItem('therapistsData', JSON.stringify([defaultTherapist]));
+        setTherapists([defaultTherapist]);
+        console.log('Added default therapist account: username=demo, password=demo123');
+      }
+    }, 1000);
   }, []);
   
   const login = (username: string, password: string) => {
+    console.log('Login attempt:', username, password);
+    console.log('Available therapists:', therapists);
+    console.log('Available children:', allChildren);
+    
     // Check therapists
     const therapistUser = therapists.find(
       (t) => t.name === username && t.password === password
@@ -77,12 +104,14 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
     const authenticatedUser = therapistUser || childUser;
     
     if (authenticatedUser) {
+      console.log('User authenticated:', authenticatedUser);
       setUser(authenticatedUser);
       setIsAuthenticated(true);
       localStorage.setItem('currentUser', JSON.stringify(authenticatedUser));
       return true;
     }
     
+    console.log('Authentication failed');
     return false;
   };
   
@@ -108,6 +137,7 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
         email,
         password,
         role: 'therapist',
+        children: []
       };
       
       const updatedTherapists = [...therapists, newTherapist];
@@ -178,7 +208,7 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
     setAllChildren(updatedChildren);
     localStorage.setItem('childrenData', JSON.stringify(updatedChildren));
     
-    // Update therapist's children array if needed
+    // Update therapist's children array
     if (user && user.role === 'therapist') {
       const therapistIndex = therapists.findIndex(t => t.id === user.id);
       if (therapistIndex !== -1) {
@@ -192,6 +222,12 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
         
         setTherapists(updatedTherapists);
         localStorage.setItem('therapistsData', JSON.stringify(updatedTherapists));
+        
+        // Update current user if it's the therapist
+        if (user.id === updatedTherapist.id) {
+          setUser(updatedTherapist);
+          localStorage.setItem('currentUser', JSON.stringify(updatedTherapist));
+        }
       }
     }
   };
@@ -219,7 +255,7 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
       localStorage.setItem('childrenData', JSON.stringify(updatedChildren));
       
       // Update therapist's children array if needed
-      if (user && user.role === 'therapist') {
+      if (updatedChild.therapistId) {
         const therapistIndex = therapists.findIndex(t => t.id === updatedChild.therapistId);
         
         if (therapistIndex !== -1 && therapists[therapistIndex].children) {
@@ -239,8 +275,20 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
             
             setTherapists(updatedTherapists);
             localStorage.setItem('therapistsData', JSON.stringify(updatedTherapists));
+            
+            // Update current user if it's the therapist
+            if (user && user.id === updatedTherapist.id) {
+              setUser(updatedTherapist);
+              localStorage.setItem('currentUser', JSON.stringify(updatedTherapist));
+            }
           }
         }
+      }
+      
+      // Update current user if it's the child being updated
+      if (user && user.id === updatedChild.id) {
+        setUser(updatedChild);
+        localStorage.setItem('currentUser', JSON.stringify(updatedChild));
       }
     }
   };
