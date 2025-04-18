@@ -1,19 +1,32 @@
 
-import React, { useState } from 'react';
-import { Link } from 'react-router-dom';
+import React, { useState, useEffect } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
 import { Card, CardContent } from '@/components/ui/card';
 import { GameMetadata } from '@/types';
+import { useAuth } from '@/context/AuthContext';
 import {
   Brain,
   Puzzle,
   MessageSquareText,
   Music,
   Sparkles,
-  VolumeX
+  VolumeX,
+  Pencil,
+  BookOpen
 } from 'lucide-react';
+import { toast } from 'sonner';
 
 const GameSelection: React.FC = () => {
   const [difficulty, setDifficulty] = useState<'beginner' | 'intermediate' | 'expert'>('beginner');
+  const { user, isAuthenticated } = useAuth();
+  const navigate = useNavigate();
+  
+  useEffect(() => {
+    if (!isAuthenticated || !user || user.role !== 'child') {
+      toast.error('You need to be logged in as a child to access games');
+      navigate('/login');
+    }
+  }, [isAuthenticated, user, navigate]);
   
   const games: GameMetadata[] = [
     {
@@ -49,12 +62,20 @@ const GameSelection: React.FC = () => {
       available: true
     },
     {
-      id: 'word-builder',
-      name: 'Word Builder',
-      description: 'Drag and drop letters to form words',
-      iconName: 'Sparkles',
+      id: 'spell-bee',
+      name: 'Spell Bee',
+      description: 'Listen to a word and spell it correctly',
+      iconName: 'Pencil',
       color: 'bg-therapy-pink',
-      available: false
+      available: true
+    },
+    {
+      id: 'word-play',
+      name: 'Word Play',
+      description: 'Match words in the same category',
+      iconName: 'BookOpen',
+      color: 'bg-therapy-green',
+      available: true
     }
   ];
 
@@ -70,6 +91,10 @@ const GameSelection: React.FC = () => {
         return <Brain className="h-12 w-12" />;
       case 'Sparkles':
         return <Sparkles className="h-12 w-12" />;
+      case 'Pencil':
+        return <Pencil className="h-12 w-12" />;
+      case 'BookOpen':
+        return <BookOpen className="h-12 w-12" />;
       default:
         return <Puzzle className="h-12 w-12" />;
     }
@@ -174,6 +199,16 @@ const GameSelection: React.FC = () => {
           <div className="p-4 bg-therapy-gray rounded-xl">
             <h3 className="text-xl font-bold mb-2">Rhyme Time</h3>
             <p>Find words that rhyme together. Enhances phonological awareness and word recognition skills.</p>
+          </div>
+
+          <div className="p-4 bg-therapy-gray rounded-xl">
+            <h3 className="text-xl font-bold mb-2">Spell Bee</h3>
+            <p>Listen to words and spell them correctly. Improves spelling skills and word recognition.</p>
+          </div>
+          
+          <div className="p-4 bg-therapy-gray rounded-xl">
+            <h3 className="text-xl font-bold mb-2">Word Play</h3>
+            <p>Sort words into categories based on their meaning or relationship. Enhances vocabulary and understanding of word relationships.</p>
           </div>
         </div>
       </div>

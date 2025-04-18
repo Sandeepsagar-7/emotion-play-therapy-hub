@@ -32,6 +32,8 @@ export interface GameStats {
   soundMatch?: GameTypeStats;
   rhymeTime?: GameTypeStats;
   wordScramble?: GameTypeStats;
+  spellBee?: GameTypeStats;
+  wordPlay?: GameTypeStats;
 }
 
 export interface GameTypeStats {
@@ -57,6 +59,13 @@ export interface GameSession {
   score?: number;
   emotionData: EmotionData[];
   difficulty: 'beginner' | 'intermediate' | 'expert';
+  questions?: QuestionData[];
+}
+
+export interface QuestionData {
+  questionId: number;
+  answeredCorrectly: boolean;
+  timeTaken: number;
 }
 
 export type GameType = 
