@@ -5,8 +5,9 @@ import { Card, CardContent } from '@/components/ui/card';
 import { useNavigate } from 'react-router-dom';
 import { Home, RefreshCw, Check, Clock, Award } from 'lucide-react';
 import { toast } from 'sonner';
-import EmotionDetector from '../emotion/EmotionDetector';
+import EnhancedEmotionDetector from '../emotion/EnhancedEmotionDetector';
 import { v4 as uuidv4 } from 'uuid';
+import useDynamicDifficulty, { DifficultyLevel } from '@/hooks/useDynamicDifficulty';
 
 // Word lists by difficulty level
 const wordsByLevel = {
@@ -19,7 +20,7 @@ const wordsByLevel = {
 const difficultySettings = {
   beginner: {
     wordCount: 5,
-    timePerWord: 60, // in seconds
+    timePerWord: 120, // Updated to 120 seconds per requirements
     pointsPerCorrect: 10,
     fastBonus: 5,
     fastTime: 30, // seconds
@@ -27,7 +28,7 @@ const difficultySettings = {
   },
   intermediate: {
     wordCount: 8,
-    timePerWord: 45,
+    timePerWord: 90, // Updated to 90 seconds per requirements
     pointsPerCorrect: 20,
     fastBonus: 10,
     fastTime: 20,
@@ -36,7 +37,7 @@ const difficultySettings = {
   },
   expert: {
     wordCount: 10,
-    timePerWord: 30,
+    timePerWord: 60, // Updated to 60 seconds per requirements
     pointsPerCorrect: 30,
     fastBonus: 15,
     fastTime: 10,
@@ -47,7 +48,6 @@ const difficultySettings = {
 
 const WordScrambleGame: React.FC = () => {
   const navigate = useNavigate();
-  const [difficulty, setDifficulty] = useState<'beginner' | 'intermediate' | 'expert'>('beginner');
   const [gameStarted, setGameStarted] = useState<boolean>(false);
   const [currentWordIndex, setCurrentWordIndex] = useState<number>(0);
   const [words, setWords] = useState<string[]>([]);
@@ -58,9 +58,8 @@ const WordScrambleGame: React.FC = () => {
   const [timeTaken, setTimeTaken] = useState<number>(0);
   const [isCorrect, setIsCorrect] = useState<boolean | null>(null);
   const [gameOver, setGameOver] = useState<boolean>(false);
-  const [showEmotionDetector, setShowEmotionDetector] = useState<boolean>(true);
   const [gameSessionId] = useState<string>(uuidv4());
-  const [emotionLog, setEmotionLog] = useState<{ emotion: string, timestamp: string }[]>([]);
+  const [emotionLog, setEmotionLog] = useState<{ emotion: string, intensity: number, timestamp: string }[]>([]);
   const [gameStats, setGameStats] = useState<{
     correct: number;
     incorrect: number;
@@ -71,6 +70,19 @@ const WordScrambleGame: React.FC = () => {
     incorrect: 0,
     timeBonus: 0,
     completionBonus: 0
+  });
+
+  // Use dynamic difficulty hook
+  const { 
+    difficulty, 
+    emotionState, 
+    adjustDifficulty 
+  } = useDynamicDifficulty({
+    initialDifficulty: 'beginner',
+    correctAnswers: gameStats.correct,
+    incorrectAnswers: gameStats.incorrect,
+    emotions: emotionLog,
+    adjustmentThreshold: 2
   });
 
   // Select random words based on difficulty
@@ -115,10 +127,23 @@ const WordScrambleGame: React.FC = () => {
       timeBonus: 0,
       completionBonus: 0
     });
+    setEmotionLog([]);
     setUserInput('');
     
-    toast.success('Game started!');
+    toast.success(`Starting ${difficulty} level!`);
   }, [difficulty, scrambleCurrentWord, selectRandomWords]);
+
+  // Effect to handle difficulty changes
+  useEffect(() => {
+    // Only apply during gameplay
+    if (!gameStarted || gameOver) return;
+    
+    // If difficulty has changed, notify the user
+    const difficultyChanged = adjustDifficulty();
+    if (difficultyChanged) {
+      toast.info(`Difficulty adjusted to ${difficulty} based on your performance and emotions!`);
+    }
+  }, [gameStats.correct, gameStats.incorrect, emotionLog, adjustDifficulty, gameStarted, gameOver, difficulty]);
 
   // Timer effect
   useEffect(() => {
@@ -154,6 +179,15 @@ const WordScrambleGame: React.FC = () => {
     }, 1500);
   };
 
+  // Handle emotion detection
+  const handleEmotionDetected = (emotion: string, intensity = 70) => {
+    const timestamp = new Date().toISOString();
+    setEmotionLog(prev => [...prev, { emotion, intensity, timestamp }]);
+    
+    // In a real app, this would send the emotion data to the backend
+    console.log('Emotion detected:', emotion, 'intensity:', intensity, 'at', timestamp);
+  };
+
   // Check the user's answer
   const checkAnswer = () => {
     const currentWord = words[currentWordIndex];
@@ -183,8 +217,6 @@ const WordScrambleGame: React.FC = () => {
       
       setScore(prev => prev + pointsEarned + timeBonus);
       
-      // Log emotion on correct answer
-      logEmotion('joy');
       toast.success('Correct!');
       
       setTimeout(() => {
@@ -200,9 +232,6 @@ const WordScrambleGame: React.FC = () => {
       }
       
       setGameStats(prev => ({...prev, incorrect: prev.incorrect + 1}));
-      
-      // Log emotion on incorrect answer
-      logEmotion('frustration');
       
       // For beginner level, we don't penalize multiple tries
       if (difficulty !== 'beginner') {
@@ -239,20 +268,20 @@ const WordScrambleGame: React.FC = () => {
       setScore(prev => prev + completionBonus);
       setGameStats(prev => ({...prev, completionBonus}));
       toast.success(`Game completed! Bonus: +${completionBonus}`);
-      logEmotion('accomplishment');
     }
     
-    // In a real app, this would save game stats to the backend
+    // In a real app, this would save game stats to the database
     const gameSession = {
       id: gameSessionId,
       childId: 'current-child-id', // This would be from the auth context
       gameType: 'word-scramble',
+      level: difficulty,
       startTime: new Date().toISOString(),
       endTime: new Date().toISOString(),
       score: score,
       emotionData: emotionLog.map(log => ({
         emotion: log.emotion,
-        intensity: Math.random() * 100, // This would be from actual detection
+        intensity: log.intensity,
         timestamp: log.timestamp
       })),
       difficulty: difficulty
@@ -261,18 +290,8 @@ const WordScrambleGame: React.FC = () => {
     console.log('Game session data:', gameSession);
   };
 
-  // Log emotion
-  const logEmotion = (emotion: string) => {
-    const timestamp = new Date().toISOString();
-    setEmotionLog(prev => [...prev, { emotion, timestamp }]);
-    
-    // In a real app, this would send the emotion data to the backend
-    console.log('Emotion detected:', emotion, 'at', timestamp);
-  };
-
   // Reset the game
   const resetGame = () => {
-    setDifficulty('beginner');
     setGameStarted(false);
     setCurrentWordIndex(0);
     setWords([]);
@@ -283,16 +302,12 @@ const WordScrambleGame: React.FC = () => {
     setTimeTaken(0);
     setIsCorrect(null);
     setGameOver(false);
+    setEmotionLog([]);
   };
 
   // Exit the game
   const exitGame = () => {
     navigate('/games');
-  };
-
-  // Select difficulty
-  const handleDifficultySelect = (level: 'beginner' | 'intermediate' | 'expert') => {
-    setDifficulty(level);
   };
 
   // Handle keyboard input
@@ -317,39 +332,19 @@ const WordScrambleGame: React.FC = () => {
             <CardContent className="p-2">
               {!gameStarted && !gameOver ? (
                 <div className="text-center p-6">
-                  <h2 className="text-2xl font-bubblegum mb-6">Choose Difficulty</h2>
-                  <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-8">
-                    <Button 
-                      onClick={() => handleDifficultySelect('beginner')}
-                      className={`py-6 ${difficulty === 'beginner' ? 'bg-therapy-green' : 'bg-therapy-gray'}`}
-                    >
-                      Beginner
-                    </Button>
-                    <Button 
-                      onClick={() => handleDifficultySelect('intermediate')}
-                      className={`py-6 ${difficulty === 'intermediate' ? 'bg-therapy-orange' : 'bg-therapy-gray'}`}
-                    >
-                      Intermediate
-                    </Button>
-                    <Button 
-                      onClick={() => handleDifficultySelect('expert')}
-                      className={`py-6 ${difficulty === 'expert' ? 'bg-therapy-purple' : 'bg-therapy-gray'}`}
-                    >
-                      Expert
-                    </Button>
-                  </div>
+                  <h2 className="text-2xl font-bubblegum mb-6">Ready to Play?</h2>
+                  
                   <div className="bg-therapy-gray p-4 rounded-xl mb-6">
-                    <h3 className="font-bubblegum mb-2">Difficulty Info</h3>
+                    <h3 className="font-bubblegum mb-2">Current Level: {difficulty}</h3>
                     <p className="mb-2">
-                      <strong>Beginner:</strong> {difficultySettings.beginner.wordCount} words, {difficultySettings.beginner.timePerWord} seconds each
-                    </p>
-                    <p className="mb-2">
-                      <strong>Intermediate:</strong> {difficultySettings.intermediate.wordCount} words, {difficultySettings.intermediate.timePerWord} seconds each
+                      The game will start at {difficulty} level. Your difficulty will automatically adjust based on your performance and emotions.
                     </p>
                     <p>
-                      <strong>Expert:</strong> {difficultySettings.expert.wordCount} words, {difficultySettings.expert.timePerWord} seconds each
+                      <strong>Words:</strong> {difficultySettings[difficulty].wordCount} | 
+                      <strong> Time:</strong> {difficultySettings[difficulty].timePerWord} seconds per word
                     </p>
                   </div>
+                  
                   <Button 
                     onClick={startGame} 
                     className="px-8 py-6 text-xl bg-therapy-vibrant-purple hover:bg-therapy-vibrant-purple/90"
@@ -484,35 +479,15 @@ const WordScrambleGame: React.FC = () => {
         <div className="lg:col-span-1">
           <Card className="h-full">
             <CardContent className="p-4">
-              <h2 className="text-2xl font-bubblegum mb-4">Emotion Detector</h2>
+              <h2 className="text-2xl font-bubblegum mb-4">Emotion Tracker</h2>
               
-              {showEmotionDetector ? (
-                <EmotionDetector 
-                  onEmotionDetected={logEmotion} 
-                  gameId="word-scramble"
-                />
-              ) : (
-                <div className="text-center p-4">
-                  <p className="mb-4">Emotion detection is currently disabled</p>
-                  <Button onClick={() => setShowEmotionDetector(true)}>
-                    Enable Emotion Detection
-                  </Button>
-                </div>
-              )}
-              
-              <div className="mt-4">
-                <h3 className="font-medium mb-2">Recent Emotions:</h3>
-                <div className="max-h-40 overflow-y-auto space-y-2">
-                  {emotionLog.slice().reverse().map((log, index) => (
-                    <div key={index} className="text-sm bg-therapy-gray rounded p-2">
-                      <span className="capitalize font-medium">{log.emotion}</span>
-                      <span className="text-xs text-gray-500 ml-2">
-                        {new Date(log.timestamp).toLocaleTimeString()}
-                      </span>
-                    </div>
-                  ))}
-                </div>
-              </div>
+              <EnhancedEmotionDetector 
+                gameId={gameSessionId}
+                isGameActive={gameStarted && !gameOver}
+                onEmotionDetected={handleEmotionDetected}
+                autoStart={true}
+                showControls={false}
+              />
             </CardContent>
           </Card>
         </div>

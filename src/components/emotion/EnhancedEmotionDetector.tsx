@@ -1,14 +1,14 @@
 
-import React from 'react';
+import React, { useEffect } from 'react';
 import { Button } from '@/components/ui/button';
-import { Smile, Camera, CameraOff, BarChart } from 'lucide-react';
+import { Camera, CameraOff, BarChart } from 'lucide-react';
 import { toast } from 'sonner';
 import useEmotionDetection from '@/hooks/useEmotionDetection';
 
 interface EmotionDetectorProps {
   gameId: string;
   isGameActive?: boolean;
-  onEmotionDetected?: (emotion: string) => void;
+  onEmotionDetected?: (emotion: string, intensity?: number) => void;
   autoStart?: boolean;
   showControls?: boolean;
   className?: string;
@@ -19,7 +19,7 @@ const EnhancedEmotionDetector: React.FC<EmotionDetectorProps> = ({
   isGameActive = true,
   onEmotionDetected,
   autoStart = true,
-  showControls = true,
+  showControls = false,
   className = ''
 }) => {
   const {
@@ -35,9 +35,23 @@ const EnhancedEmotionDetector: React.FC<EmotionDetectorProps> = ({
     getEmotionColor
   } = useEmotionDetection({
     gameId,
-    isGameActive: autoStart ? isGameActive : false,
-    onEmotionDetected
+    isGameActive,
+    onEmotionDetected: (emotion, intensity) => {
+      if (onEmotionDetected) {
+        onEmotionDetected(emotion, intensity);
+      }
+    }
   });
+  
+  useEffect(() => {
+    if (autoStart && isGameActive && !isDetecting) {
+      startDetection();
+      toast.success('Emotion detection started automatically', { id: 'emotion-start' });
+    } else if (!isGameActive && isDetecting) {
+      stopDetection();
+      toast.info('Emotion detection stopped', { id: 'emotion-stop' });
+    }
+  }, [isGameActive, isDetecting, autoStart, startDetection, stopDetection]);
   
   const handleStartDetection = () => {
     startDetection();
@@ -104,7 +118,7 @@ const EnhancedEmotionDetector: React.FC<EmotionDetectorProps> = ({
               onClick={handleStartDetection}
               className="w-full flex items-center gap-2 font-lexend"
             >
-              <Smile className="h-4 w-4" /> Start Detection
+              <Camera className="h-4 w-4" /> Start Detection
             </Button>
           )}
         </div>
@@ -135,7 +149,7 @@ const EnhancedEmotionDetector: React.FC<EmotionDetectorProps> = ({
       
       <div className="mt-4 text-sm text-gray-500 font-lexend">
         <p className="flex items-center gap-1">
-          <BarChart className="h-3 w-3" /> Emotion detection helps track your learning experience
+          <BarChart className="h-3 w-3" /> Emotion detection helps adjust game difficulty
         </p>
       </div>
     </div>

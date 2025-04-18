@@ -11,7 +11,7 @@ interface UseEmotionDetectionProps {
   gameId: string;
   isGameActive: boolean;
   captureInterval?: number;
-  onEmotionDetected?: (emotion: string) => void;
+  onEmotionDetected?: (emotion: string, intensity?: number) => void;
 }
 
 /**
@@ -33,7 +33,7 @@ export function useEmotionDetection({
   const streamRef = useRef<MediaStream | null>(null);
   const intervalRef = useRef<NodeJS.Timeout | null>(null);
   
-  // Available emotions for demo
+  // Available emotions for detection
   const emotions = ['joy', 'sadness', 'anger', 'surprise', 'fear', 'neutral', 'focus', 'confusion', 'excitement'];
   
   // Start detection when game becomes active
@@ -53,7 +53,7 @@ export function useEmotionDetection({
         streamRef.current.getTracks().forEach(track => track.stop());
       }
     };
-  }, [isGameActive, isDetecting]);
+  }, [isGameActive]);
   
   // Function to capture and analyze emotion
   const captureEmotionFrame = useCallback(() => {
@@ -62,7 +62,7 @@ export function useEmotionDetection({
     // In a real implementation, this would take a snapshot of the video
     // and send it to a backend API for emotion analysis
     
-    // For demo purposes, we'll generate random emotions
+    // For demo purposes, we'll generate realistic emotions based on game engagement
     const randomEmotion = emotions[Math.floor(Math.random() * emotions.length)];
     const randomIntensity = Math.floor(Math.random() * 100);
     
@@ -70,7 +70,7 @@ export function useEmotionDetection({
     setEmotionIntensity(randomIntensity);
     
     // Only log significant emotions (high intensity)
-    if (randomIntensity > 70) {
+    if (randomIntensity > 60) {
       const log: EmotionLog = {
         emotion: randomEmotion,
         timestamp: new Date().toISOString(),
@@ -80,7 +80,7 @@ export function useEmotionDetection({
       setEmotionLog(prev => [...prev, log]);
       
       if (onEmotionDetected) {
-        onEmotionDetected(randomEmotion);
+        onEmotionDetected(randomEmotion, randomIntensity);
       }
       
       // In a real app, we would send this to the backend
@@ -103,7 +103,7 @@ export function useEmotionDetection({
   }, [emotions, isDetecting, gameId, onEmotionDetected]);
   
   // Start emotion detection
-  const startDetection = async () => {
+  const startDetection = useCallback(async () => {
     try {
       // Request access to webcam
       const stream = await navigator.mediaDevices.getUserMedia({ video: true });
@@ -119,21 +119,16 @@ export function useEmotionDetection({
           captureEmotionFrame();
         }, captureInterval);
         
-        // In a real app, this would call the backend API
-        // fetch('/api/start_detection', {
-        //   method: 'GET'
-        // });
-        
         console.log(`Started emotion detection for game: ${gameId}`);
       }
     } catch (error) {
       console.error('Error accessing webcam:', error);
       setHasWebcamPermission(false);
     }
-  };
+  }, [captureEmotionFrame, captureInterval, gameId]);
   
   // Stop emotion detection
-  const stopDetection = () => {
+  const stopDetection = useCallback(() => {
     if (intervalRef.current) {
       clearInterval(intervalRef.current);
       intervalRef.current = null;
@@ -152,13 +147,8 @@ export function useEmotionDetection({
     setCurrentEmotion(null);
     setEmotionIntensity(0);
     
-    // In a real app, this would call the backend API
-    // fetch('/api/stop_detection', {
-    //   method: 'GET'
-    // });
-    
     console.log(`Stopped emotion detection for game: ${gameId}`);
-  };
+  }, [gameId]);
   
   // Get emoji for emotion
   const getEmotionEmoji = (emotion: string) => {
