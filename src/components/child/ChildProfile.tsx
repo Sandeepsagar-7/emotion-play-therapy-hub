@@ -44,7 +44,10 @@ const ChildProfile = () => {
             </CardTitle>
           </CardHeader>
           <CardContent>
-            <p className="text-3xl font-bold">{childUser.gameStats?.totalPoints || 0}</p>
+            <p className="text-3xl font-bold">
+              {Object.values(childUser.gameStats || {}).reduce((acc, game) => 
+                acc + ((game as GameTypeStats)?.bestScore || 0), 0)}
+            </p>
             <p className="text-sm text-green-600">Keep playing to earn more!</p>
           </CardContent>
         </Card>

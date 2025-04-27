@@ -1,5 +1,7 @@
 
 import { useState, useEffect, useRef, useCallback } from 'react';
+import { emotionApi } from '@/services/api';
+import { toast } from 'sonner';
 
 interface EmotionLog {
   emotion: string;
@@ -28,6 +30,7 @@ export function useEmotionDetection({
   const [emotionLog, setEmotionLog] = useState<EmotionLog[]>([]);
   const [currentEmotion, setCurrentEmotion] = useState<string | null>(null);
   const [emotionIntensity, setEmotionIntensity] = useState<number>(0);
+  const [isProcessing, setIsProcessing] = useState(false);
   
   const videoRef = useRef<HTMLVideoElement>(null);
   const streamRef = useRef<MediaStream | null>(null);
@@ -55,52 +58,50 @@ export function useEmotionDetection({
     };
   }, [isGameActive]);
   
-  // Function to capture and analyze emotion
-  const captureEmotionFrame = useCallback(() => {
-    if (!videoRef.current || !isDetecting) return;
+  // Poll for emotion results from backend
+  const fetchEmotionResults = useCallback(async () => {
+    if (!isDetecting || isProcessing) return;
     
-    // In a real implementation, this would take a snapshot of the video
-    // and send it to a backend API for emotion analysis
-    
-    // For demo purposes, we'll generate realistic emotions based on game engagement
-    const randomEmotion = emotions[Math.floor(Math.random() * emotions.length)];
-    const randomIntensity = Math.floor(Math.random() * 100);
-    
-    setCurrentEmotion(randomEmotion);
-    setEmotionIntensity(randomIntensity);
-    
-    // Only log significant emotions (high intensity)
-    if (randomIntensity > 60) {
-      const log: EmotionLog = {
-        emotion: randomEmotion,
-        timestamp: new Date().toISOString(),
-        intensity: randomIntensity
-      };
+    try {
+      setIsProcessing(true);
+      const { emotion, intensity } = await emotionApi.getResults(gameId);
       
-      setEmotionLog(prev => [...prev, log]);
-      
-      if (onEmotionDetected) {
-        onEmotionDetected(randomEmotion, randomIntensity);
+      if (emotion && intensity) {
+        setCurrentEmotion(emotion);
+        setEmotionIntensity(intensity);
+        
+        const log: EmotionLog = {
+          emotion,
+          timestamp: new Date().toISOString(),
+          intensity
+        };
+        
+        setEmotionLog(prev => [...prev, log]);
+        
+        if (onEmotionDetected) {
+          onEmotionDetected(emotion, intensity);
+        }
+        
+        // Save significant emotions to backend
+        if (intensity > 60) {
+          const { user } = await import('@/context/AuthContext').then(m => m.useAuth());
+          if (user && user.role === 'child') {
+            await emotionApi.saveEmotion({
+              emotion,
+              intensity,
+              timestamp: new Date().toISOString(),
+              gameId,
+              childId: user.id
+            });
+          }
+        }
       }
-      
-      // In a real app, we would send this to the backend
-      console.log(`Emotion detected: ${randomEmotion} (${randomIntensity}%) - Game: ${gameId}`);
-      
-      // This API endpoint would save the emotion to the database
-      // fetch('/api/emotion/save', {
-      //   method: 'POST',
-      //   headers: {
-      //     'Content-Type': 'application/json'
-      //   },
-      //   body: JSON.stringify({
-      //     gameId,
-      //     emotion: randomEmotion,
-      //     intensity: randomIntensity,
-      //     timestamp: new Date().toISOString()
-      //   })
-      // });
+    } catch (error) {
+      console.error('Error fetching emotion results:', error);
+    } finally {
+      setIsProcessing(false);
     }
-  }, [emotions, isDetecting, gameId, onEmotionDetected]);
+  }, [gameId, isDetecting, isProcessing, onEmotionDetected]);
   
   // Start emotion detection
   const startDetection = useCallback(async () => {
@@ -114,21 +115,27 @@ export function useEmotionDetection({
         setHasWebcamPermission(true);
         setIsDetecting(true);
         
-        // Start capturing emotions at regular intervals
-        intervalRef.current = setInterval(() => {
-          captureEmotionFrame();
-        }, captureInterval);
-        
-        console.log(`Started emotion detection for game: ${gameId}`);
+        // Call backend to start detection
+        const { user } = await import('@/context/AuthContext').then(m => m.useAuth());
+        if (user && user.role === 'child') {
+          await emotionApi.startDetection(gameId, user.id);
+          toast.success('Emotion detection started!');
+          
+          // Start polling for results
+          intervalRef.current = setInterval(() => {
+            fetchEmotionResults();
+          }, captureInterval);
+        }
       }
     } catch (error) {
       console.error('Error accessing webcam:', error);
       setHasWebcamPermission(false);
+      toast.error('Could not access webcam. Please check permissions.');
     }
-  }, [captureEmotionFrame, captureInterval, gameId]);
+  }, [captureInterval, fetchEmotionResults, gameId]);
   
   // Stop emotion detection
-  const stopDetection = useCallback(() => {
+  const stopDetection = useCallback(async () => {
     if (intervalRef.current) {
       clearInterval(intervalRef.current);
       intervalRef.current = null;
@@ -147,8 +154,13 @@ export function useEmotionDetection({
     setCurrentEmotion(null);
     setEmotionIntensity(0);
     
-    console.log(`Stopped emotion detection for game: ${gameId}`);
-  }, [gameId]);
+    try {
+      await emotionApi.stopDetection();
+      toast.info('Emotion detection stopped.');
+    } catch (error) {
+      console.error('Error stopping detection:', error);
+    }
+  }, []);
   
   // Get emoji for emotion
   const getEmotionEmoji = (emotion: string) => {
