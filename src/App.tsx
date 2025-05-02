@@ -1,3 +1,4 @@
+
 import React from "react";
 import { Toaster } from "@/components/ui/toaster";
 import { Toaster as Sonner } from "@/components/ui/sonner";
@@ -19,6 +20,7 @@ import SoundMatchGame from "./components/games/SoundMatchGame";
 import WordScrambleGame from "./components/games/WordScrambleGame";
 import RhymeTimeGame from "./components/games/RhymeTimeGame";
 import ArtStudio from "./components/games/ArtStudio";
+import PuzzleWorld from "./components/games/PuzzleWorld";
 import PerformanceTracker from "./components/performance/PerformanceTracker";
 import TherapistChildView from "./components/therapist/TherapistChildView";
 import TherapistReports from "./components/therapist/TherapistReports";
@@ -245,6 +247,17 @@ const AppRoutes = () => (
         <ProtectedRoute allowedRoles={['child']}>
           <MainLayout>
             <ArtStudio />
+          </MainLayout>
+        </ProtectedRoute>
+      } 
+    />
+    
+    <Route 
+      path="/games/puzzle-world" 
+      element={
+        <ProtectedRoute allowedRoles={['child']}>
+          <MainLayout>
+            <PuzzleWorld />
           </MainLayout>
         </ProtectedRoute>
       } 

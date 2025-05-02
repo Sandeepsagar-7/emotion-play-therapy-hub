@@ -1,4 +1,3 @@
-
 import React, { useState, useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { Card, CardContent } from '@/components/ui/card';
@@ -85,6 +84,14 @@ const GameSelection: React.FC = () => {
       iconName: 'Palette',
       color: 'bg-therapy-blue',
       available: true
+    },
+    {
+      id: 'puzzle-world',
+      name: 'Puzzle World',
+      description: 'Solve sliding puzzles with fun images',
+      iconName: 'Puzzle',
+      color: 'bg-therapy-orange',
+      available: true
     }
   ];
 
@@ -152,7 +159,7 @@ const GameSelection: React.FC = () => {
         {games.map((game) => (
           <div key={game.id} className="col-span-1">
             {game.available ? (
-              <Link to={`/games/${game.id}`} state={{ difficulty }}>
+              <Link to={`/games/${game.id}`}>
                 <Card className="game-card group h-full">
                   <CardContent className="flex flex-col items-center justify-center p-6 h-full">
                     <div className={`${game.color} p-5 rounded-full mb-4 group-hover:scale-110 transition-transform`}>
@@ -225,6 +232,11 @@ const GameSelection: React.FC = () => {
           <div className="p-4 bg-therapy-gray rounded-xl">
             <h3 className="text-xl font-bold mb-2">Art Studio</h3>
             <p>Express yourself through drawing and adding stickers. Encourages creativity and emotional expression through art.</p>
+          </div>
+          
+          <div className="p-4 bg-therapy-gray rounded-xl">
+            <h3 className="text-xl font-bold mb-2">Puzzle World</h3>
+            <p>Solve sliding puzzles with fun images. Improves spatial reasoning and problem-solving skills.</p>
           </div>
         </div>
       </div>

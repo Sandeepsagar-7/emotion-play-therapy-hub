@@ -1,3 +1,4 @@
+
 export type UserRole = 'therapist' | 'child';
 
 export interface User {
