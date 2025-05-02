@@ -10,33 +10,33 @@ import FloatingEmojiAnimation from './FloatingEmojiAnimation';
 const PUZZLES = [
   {
     id: 1,
-    name: 'Forest Friends',
-    image: 'https://i.pinimg.com/736x/88/95/7b/88957bd3d472ea7e417f92a9b24f0cbb.jpg',
-    size: 3 // 3x3 grid
+    name: 'Underwater Adventure',
+    image: 'https://images.unsplash.com/photo-1518877593221-1f28583780b4',
+    size: { rows: 4, cols: 3 }
   },
   {
     id: 2,
-    name: 'Ocean Adventure',
-    image: 'https://i.pinimg.com/736x/d8/bb/c8/d8bbc8635fbdaafdce23e3a3306a3f84.jpg',
-    size: 3
+    name: 'Forest Animals',
+    image: 'https://images.unsplash.com/photo-1439886183900-e79ec0057170',
+    size: { rows: 4, cols: 3 }
   },
   {
     id: 3,
-    name: 'Space Journey',
-    image: 'https://i.pinimg.com/736x/a3/c6/e0/a3c6e0e88875cadaea284c8524f8d989.jpg',
-    size: 3
+    name: 'Colorful Balloons',
+    image: 'https://images.unsplash.com/photo-1505236858219-8359eb29e329',
+    size: { rows: 4, cols: 3 }
   },
   {
     id: 4,
-    name: 'Dinosaur World',
-    image: 'https://i.pinimg.com/736x/e4/6c/a9/e46ca9319687192df83fc5d4634fbf49.jpg',
-    size: 3
+    name: 'Mountain View',
+    image: 'https://images.unsplash.com/photo-1501854140801-50d01698950b',
+    size: { rows: 4, cols: 3 }
   },
   {
     id: 5,
-    name: 'Enchanted Garden',
-    image: 'https://i.pinimg.com/736x/7f/fd/6e/7ffd6e11dbc62746a709c9e63f82ca6e.jpg',
-    size: 3
+    name: 'Safari Adventure',
+    image: 'https://images.unsplash.com/photo-1485833077593-4278bba3f11f',
+    size: { rows: 4, cols: 3 }
   }
 ];
 
@@ -62,7 +62,7 @@ const PuzzleWorld: React.FC = () => {
 
   const isSolvable = useCallback((tiles: Array<number | null>) => {
     let inversions = 0;
-    const size = currentPuzzle.size;
+    const size = currentPuzzle.size.rows * currentPuzzle.size.cols;
 
     for (let i = 0; i < tiles.length - 1; i++) {
       if (!tiles[i]) continue;
@@ -72,10 +72,20 @@ const PuzzleWorld: React.FC = () => {
       }
     }
 
-    const emptyRowFromBottom = Math.floor((tiles.indexOf(null) ?? 0) / size);
-    return (size % 2 === 1) ? 
-      (inversions % 2 === 0) : 
-      ((inversions + emptyRowFromBottom) % 2 === 0);
+    const emptyRow = Math.floor(tiles.indexOf(null)! / currentPuzzle.size.cols);
+    
+    // For a grid of odd width, the puzzle is solvable if the number of inversions is even
+    if (currentPuzzle.size.cols % 2 === 1) {
+      return inversions % 2 === 0;
+    }
+    // For a grid of even width, the puzzle is solvable if:
+    // - the empty square is on an even row from the bottom and the number of inversions is odd
+    // - the empty square is on an odd row from the bottom and the number of inversions is even
+    else {
+      const emptyRowFromBottom = currentPuzzle.size.rows - emptyRow - 1;
+      return (emptyRowFromBottom % 2 === 0 && inversions % 2 === 1) ||
+             (emptyRowFromBottom % 2 === 1 && inversions % 2 === 0);
+    }
   }, [currentPuzzle.size]);
 
   const initializePuzzle = useCallback(() => {
@@ -93,17 +103,22 @@ const PuzzleWorld: React.FC = () => {
 
       // Ensure puzzle is solvable
       if (!isSolvable(shuffled)) {
-        const lastIndex = shuffled.length - 1;
-        if (lastIndex >= 2) {
-          [shuffled[lastIndex - 1], shuffled[lastIndex - 2]] = 
-            [shuffled[lastIndex - 2], shuffled[lastIndex - 1]];
-        }
+        // Swap two tiles to make it solvable, but not involving the empty tile
+        const emptyIndex = shuffled.indexOf(null);
+        let firstIndex = 0;
+        let secondIndex = 1;
+        
+        if (firstIndex === emptyIndex) firstIndex = 2;
+        if (secondIndex === emptyIndex) secondIndex = 2;
+        
+        [shuffled[firstIndex], shuffled[secondIndex]] = 
+          [shuffled[secondIndex], shuffled[firstIndex]];
       }
 
       return shuffled;
     };
 
-    const size = currentPuzzle.size * currentPuzzle.size;
+    const size = currentPuzzle.size.rows * currentPuzzle.size.cols;
     const newTiles = Array.from({ length: size - 1 }, (_, i) => i + 1);
     newTiles.push(null); // Empty tile
     
@@ -129,15 +144,18 @@ const PuzzleWorld: React.FC = () => {
   const handleTileClick = (index: number) => {
     if (isComplete) return;
 
-    const size = currentPuzzle.size;
+    const cols = currentPuzzle.size.cols;
     const emptyIndex = tiles.indexOf(null);
     
     if (emptyIndex === -1) return;
     
     // Check if clicked tile is adjacent to empty space
+    // For a grid, a tile is adjacent if it's directly above, below, left or right
     const isAdjacent = (
-      (Math.abs(index - emptyIndex) === 1 && Math.floor(index / size) === Math.floor(emptyIndex / size)) ||
-      Math.abs(index - emptyIndex) === size
+      // Same row, adjacent column
+      (Math.floor(index / cols) === Math.floor(emptyIndex / cols) && Math.abs(index % cols - emptyIndex % cols) === 1) ||
+      // Same column, adjacent row
+      (Math.abs(Math.floor(index / cols) - Math.floor(emptyIndex / cols)) === 1 && index % cols === emptyIndex % cols)
     );
 
     if (isAdjacent) {
@@ -221,31 +239,48 @@ const PuzzleWorld: React.FC = () => {
         ))}
       </div>
 
-      <motion.div 
-        className="puzzle-container"
-        style={{ '--grid-size': currentPuzzle.size } as React.CSSProperties}
-        initial={{ scale: 0.8, opacity: 0 }}
-        animate={{ scale: 1, opacity: 1 }}
-      >
-        {tiles.map((tile, index) => (
-          <motion.div
-            key={index}
-            className={`puzzle-tile ${!tile ? 'empty' : ''}`}
-            onClick={() => handleTileClick(index)}
-            whileHover={{ scale: tile ? 1.05 : 1 }}
-            whileTap={{ scale: tile ? 0.95 : 1 }}
-            style={{
-              backgroundImage: tile ? `url(${currentPuzzle.image})` : 'none',
-              backgroundSize: `${currentPuzzle.size * 100}%`,
-              backgroundPosition: tile ? 
-                `${((tile - 1) % currentPuzzle.size) * -100}% ${Math.floor((tile - 1) / currentPuzzle.size) * -100}%` 
-                : 'center'
-            }}
-          >
-            {tile}
-          </motion.div>
-        ))}
-      </motion.div>
+      <div className="puzzle-section">
+        {/* Target Image Preview */}
+        <motion.div 
+          className="target-image"
+          initial={{ scale: 0.8, opacity: 0 }}
+          animate={{ scale: 1, opacity: 1 }}
+        >
+          <h3>Target Image</h3>
+          <div 
+            className="target-preview" 
+            style={{ backgroundImage: `url(${currentPuzzle.image})` }}
+          />
+        </motion.div>
+        
+        {/* Puzzle Grid */}
+        <motion.div 
+          className="puzzle-container"
+          style={{ 
+            '--grid-cols': currentPuzzle.size.cols,
+            '--grid-rows': currentPuzzle.size.rows 
+          } as React.CSSProperties}
+          initial={{ scale: 0.8, opacity: 0 }}
+          animate={{ scale: 1, opacity: 1 }}
+        >
+          {tiles.map((tile, index) => (
+            <motion.div
+              key={index}
+              className={`puzzle-tile ${!tile ? 'empty' : ''}`}
+              onClick={() => handleTileClick(index)}
+              whileHover={{ scale: tile ? 1.05 : 1 }}
+              whileTap={{ scale: tile ? 0.95 : 1 }}
+              style={{
+                backgroundImage: tile ? `url(${currentPuzzle.image})` : 'none',
+                backgroundSize: `${currentPuzzle.size.cols * 100}% ${currentPuzzle.size.rows * 100}%`,
+                backgroundPosition: tile ? 
+                  `${((tile - 1) % currentPuzzle.size.cols) * (100 / (currentPuzzle.size.cols - 1))}% ${Math.floor((tile - 1) / currentPuzzle.size.cols) * (100 / (currentPuzzle.size.rows - 1))}%` 
+                  : 'center'
+              }}
+            />
+          ))}
+        </motion.div>
+      </div>
 
       {isComplete && (
         <motion.div 
