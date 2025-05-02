@@ -1,4 +1,3 @@
-
 import React from "react";
 import { Toaster } from "@/components/ui/toaster";
 import { Toaster as Sonner } from "@/components/ui/sonner";
@@ -19,6 +18,7 @@ import WordPlayGame from "./components/games/WordPlayGame";
 import SoundMatchGame from "./components/games/SoundMatchGame";
 import WordScrambleGame from "./components/games/WordScrambleGame";
 import RhymeTimeGame from "./components/games/RhymeTimeGame";
+import ArtStudio from "./components/games/ArtStudio";
 import PerformanceTracker from "./components/performance/PerformanceTracker";
 import TherapistChildView from "./components/therapist/TherapistChildView";
 import TherapistReports from "./components/therapist/TherapistReports";
@@ -26,6 +26,7 @@ import TherapistSessions from "./components/therapist/TherapistSessions";
 import TherapistSchedule from "./components/therapist/TherapistSchedule";
 import TherapistGameStats from "./components/therapist/TherapistGameStats";
 import ChildHistory from "./components/child/ChildHistory";
+import ChildProfileRoute from "./routes/ChildProfileRoute";
 
 const queryClient = new QueryClient();
 
@@ -151,6 +152,17 @@ const AppRoutes = () => (
     />
     
     <Route 
+      path="/child/profile" 
+      element={
+        <ProtectedRoute allowedRoles={['child']}>
+          <MainLayout>
+            <ChildProfileRoute />
+          </MainLayout>
+        </ProtectedRoute>
+      } 
+    />
+    
+    <Route 
       path="/games" 
       element={
         <ProtectedRoute allowedRoles={['child']}>
@@ -222,6 +234,17 @@ const AppRoutes = () => (
         <ProtectedRoute allowedRoles={['child']}>
           <MainLayout>
             <RhymeTimeGame />
+          </MainLayout>
+        </ProtectedRoute>
+      } 
+    />
+    
+    <Route 
+      path="/games/art-studio" 
+      element={
+        <ProtectedRoute allowedRoles={['child']}>
+          <MainLayout>
+            <ArtStudio />
           </MainLayout>
         </ProtectedRoute>
       } 

@@ -12,7 +12,8 @@ import {
   Sparkles,
   VolumeX,
   Pencil,
-  BookOpen
+  BookOpen,
+  Palette
 } from 'lucide-react';
 import { toast } from 'sonner';
 
@@ -76,6 +77,14 @@ const GameSelection: React.FC = () => {
       iconName: 'BookOpen',
       color: 'bg-therapy-green',
       available: true
+    },
+    {
+      id: 'art-studio',
+      name: 'Art Studio',
+      description: 'Express yourself with drawing and stickers',
+      iconName: 'Palette',
+      color: 'bg-therapy-blue',
+      available: true
     }
   ];
 
@@ -95,6 +104,8 @@ const GameSelection: React.FC = () => {
         return <Pencil className="h-12 w-12" />;
       case 'BookOpen':
         return <BookOpen className="h-12 w-12" />;
+      case 'Palette':
+        return <Palette className="h-12 w-12" />;
       default:
         return <Puzzle className="h-12 w-12" />;
     }
@@ -209,6 +220,11 @@ const GameSelection: React.FC = () => {
           <div className="p-4 bg-therapy-gray rounded-xl">
             <h3 className="text-xl font-bold mb-2">Word Play</h3>
             <p>Sort words into categories based on their meaning or relationship. Enhances vocabulary and understanding of word relationships.</p>
+          </div>
+          
+          <div className="p-4 bg-therapy-gray rounded-xl">
+            <h3 className="text-xl font-bold mb-2">Art Studio</h3>
+            <p>Express yourself through drawing and adding stickers. Encourages creativity and emotional expression through art.</p>
           </div>
         </div>
       </div>
