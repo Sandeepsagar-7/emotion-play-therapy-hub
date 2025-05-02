@@ -75,7 +75,8 @@ export type GameType =
   | 'rhyme-time'
   | 'word-scramble'
   | 'spell-bee'
-  | 'word-play';
+  | 'word-play'
+  | 'art-studio';
 
 export interface GameMetadata {
   id: GameType;
