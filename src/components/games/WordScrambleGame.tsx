@@ -1,34 +1,62 @@
 
 import React, { useState, useEffect, useCallback } from 'react';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent } from '@/components/ui/card';
-import { useNavigate } from 'react-router-dom';
-import { Home, RefreshCw, Check, Clock, Award } from 'lucide-react';
+import { Card } from '@/components/ui/card';
+import { useNavigate, useLocation } from 'react-router-dom';
+import { Award, Clock, RefreshCw, Check, Home, Star } from 'lucide-react';
 import { toast } from 'sonner';
-import EnhancedEmotionDetector from '../emotion/EnhancedEmotionDetector';
 import { v4 as uuidv4 } from 'uuid';
-import useDynamicDifficulty, { DifficultyLevel } from '@/hooks/useDynamicDifficulty';
+import { motion } from 'framer-motion';
+import EnhancedEmotionDetector from '../emotion/EnhancedEmotionDetector';
+import FloatingEmojiAnimation from './FloatingEmojiAnimation';
+import './WordScramble.css';
 
-// Word lists by difficulty level
-const wordsByLevel = {
-  beginner: ['cat', 'dog', 'sun', 'hat', 'pen', 'cup', 'toy', 'bed', 'lip', 'map'],
-  intermediate: ['apple', 'happy', 'child', 'plant', 'water', 'dance', 'smile', 'bread', 'green', 'mouse'],
-  expert: ['tomorrow', 'beautiful', 'computer', 'elephant', 'chocolate', 'butterfly', 'adventure', 'universe', 'knowledge', 'wonderful']
+// Word categories
+const WORD_CATEGORIES = {
+  animals: {
+    beginner: ['cat', 'dog', 'fox', 'pig', 'cow', 'hen'],
+    intermediate: ['tiger', 'zebra', 'camel', 'horse', 'sheep', 'whale'],
+    expert: ['elephant', 'giraffe', 'penguin', 'dolphin', 'kangaroo', 'panther']
+  },
+  fruits: {
+    beginner: ['fig', 'pear', 'lime', 'plum', 'kiwi'],
+    intermediate: ['apple', 'mango', 'grape', 'peach', 'melon'],
+    expert: ['papaya', 'banana', 'orange', 'cherry', 'dragonfruit']
+  },
+  countries: {
+    beginner: ['peru', 'cuba', 'fiji', 'mali', 'chad'],
+    intermediate: ['spain', 'japan', 'egypt', 'italy', 'korea'],
+    expert: ['germany', 'canada', 'brazil', 'australia', 'singapore']
+  },
+  emotions: {
+    beginner: ['sad', 'joy', 'mad', 'calm', 'glad'],
+    intermediate: ['happy', 'angry', 'scared', 'proud', 'upset'],
+    expert: ['anxious', 'excited', 'nervous', 'relaxed', 'worried']
+  }
+};
+
+// Background images for different emotions
+const EMOTION_BACKGROUNDS = {
+  happy: 'https://i.pinimg.com/736x/3c/c2/4c/3cc24c1323758ad3ac771422cca85b16.jpg',
+  sad: 'https://i.pinimg.com/736x/af/a3/93/afa3935151761fafefe50b3b4cf4e22b.jpg',
+  angry: 'https://i.pinimg.com/736x/1b/c2/54/1bc254fc6ac4e9bc66c906b8e222c9e5.jpg',
+  surprised: 'https://i.pinimg.com/736x/b5/08/2c/b5082cfb446b91fde276b51692f61f8b.jpg',
+  disgusted: 'https://i.pinimg.com/736x/e3/ed/87/e3ed8733e6a1ff0400821e2c829a11bd.jpg',
+  fearful: 'https://i.pinimg.com/736x/86/b6/59/86b659584ccc8d660248fef17e6dad7b.jpg',
+  neutral: 'https://i.pinimg.com/736x/03/98/cb/0398cbb268528dbad35799ad602128be.jpg',
 };
 
 // Settings for different difficulty levels
 const difficultySettings = {
   beginner: {
-    wordCount: 5,
-    timePerWord: 120, // Updated to 120 seconds per requirements
+    timePerWord: 120,
     pointsPerCorrect: 10,
     fastBonus: 5,
-    fastTime: 30, // seconds
+    fastTime: 30,
     completionBonus: 10
   },
   intermediate: {
-    wordCount: 8,
-    timePerWord: 90, // Updated to 90 seconds per requirements
+    timePerWord: 90,
     pointsPerCorrect: 20,
     fastBonus: 10,
     fastTime: 20,
@@ -36,8 +64,7 @@ const difficultySettings = {
     penaltyPerWrong: 5
   },
   expert: {
-    wordCount: 10,
-    timePerWord: 60, // Updated to 60 seconds per requirements
+    timePerWord: 60,
     pointsPerCorrect: 30,
     fastBonus: 15,
     fastTime: 10,
@@ -48,6 +75,7 @@ const difficultySettings = {
 
 const WordScrambleGame: React.FC = () => {
   const navigate = useNavigate();
+  const location = useLocation();
   const [gameStarted, setGameStarted] = useState<boolean>(false);
   const [currentWordIndex, setCurrentWordIndex] = useState<number>(0);
   const [words, setWords] = useState<string[]>([]);
@@ -55,11 +83,15 @@ const WordScrambleGame: React.FC = () => {
   const [userInput, setUserInput] = useState<string>('');
   const [score, setScore] = useState<number>(0);
   const [timeLeft, setTimeLeft] = useState<number>(0);
-  const [timeTaken, setTimeTaken] = useState<number>(0);
   const [isCorrect, setIsCorrect] = useState<boolean | null>(null);
   const [gameOver, setGameOver] = useState<boolean>(false);
   const [gameSessionId] = useState<string>(uuidv4());
   const [emotionLog, setEmotionLog] = useState<{ emotion: string, intensity: number, timestamp: string }[]>([]);
+  const [showEmoji, setShowEmoji] = useState<'happy' | 'sad' | null>(null);
+  const [wrongAttempts, setWrongAttempts] = useState<number>(0);
+  const [currentBackground, setCurrentBackground] = useState<string>(EMOTION_BACKGROUNDS.neutral);
+  const [selectedCategory, setSelectedCategory] = useState<keyof typeof WORD_CATEGORIES>('animals');
+  const [difficulty, setDifficulty] = useState<'beginner' | 'intermediate' | 'expert'>('beginner');
   const [gameStats, setGameStats] = useState<{
     correct: number;
     incorrect: number;
@@ -72,26 +104,20 @@ const WordScrambleGame: React.FC = () => {
     completionBonus: 0
   });
 
-  // Use dynamic difficulty hook
-  const { 
-    difficulty, 
-    emotionState, 
-    adjustDifficulty 
-  } = useDynamicDifficulty({
-    initialDifficulty: 'beginner',
-    correctAnswers: gameStats.correct,
-    incorrectAnswers: gameStats.incorrect,
-    emotions: emotionLog,
-    adjustmentThreshold: 2
-  });
+  // Get initial difficulty from route state if available
+  useEffect(() => {
+    if (location.state?.difficulty) {
+      setDifficulty(location.state.difficulty);
+    }
+  }, [location.state]);
 
-  // Select random words based on difficulty
+  // Select random words based on difficulty and category
   const selectRandomWords = useCallback(() => {
-    const levelWords = wordsByLevel[difficulty];
-    const count = difficultySettings[difficulty].wordCount;
-    const shuffled = [...levelWords].sort(() => 0.5 - Math.random());
-    return shuffled.slice(0, count);
-  }, [difficulty]);
+    const categoryWords = WORD_CATEGORIES[selectedCategory][difficulty];
+    const wordCount = 5; // Fixed word count per session
+    const shuffled = [...categoryWords].sort(() => 0.5 - Math.random());
+    return shuffled.slice(0, wordCount);
+  }, [difficulty, selectedCategory]);
 
   // Scramble the current word
   const scrambleCurrentWord = useCallback((word: string) => {
@@ -117,10 +143,10 @@ const WordScrambleGame: React.FC = () => {
     setScrambledWord(scrambleCurrentWord(selectedWords[0]));
     setScore(0);
     setTimeLeft(difficultySettings[difficulty].timePerWord);
-    setTimeTaken(0);
     setGameStarted(true);
     setIsCorrect(null);
     setGameOver(false);
+    setWrongAttempts(0);
     setGameStats({
       correct: 0,
       incorrect: 0,
@@ -130,20 +156,8 @@ const WordScrambleGame: React.FC = () => {
     setEmotionLog([]);
     setUserInput('');
     
-    toast.success(`Starting ${difficulty} level!`);
-  }, [difficulty, scrambleCurrentWord, selectRandomWords]);
-
-  // Effect to handle difficulty changes
-  useEffect(() => {
-    // Only apply during gameplay
-    if (!gameStarted || gameOver) return;
-    
-    // If difficulty has changed, notify the user
-    const difficultyChanged = adjustDifficulty();
-    if (difficultyChanged) {
-      toast.info(`Difficulty adjusted to ${difficulty} based on your performance and emotions!`);
-    }
-  }, [gameStats.correct, gameStats.incorrect, emotionLog, adjustDifficulty, gameStarted, gameOver, difficulty]);
+    toast.success(`Starting ${difficulty} level with ${selectedCategory}!`);
+  }, [difficulty, scrambleCurrentWord, selectRandomWords, selectedCategory]);
 
   // Timer effect
   useEffect(() => {
@@ -160,7 +174,6 @@ const WordScrambleGame: React.FC = () => {
           }
           return prev - 1;
         });
-        setTimeTaken(prev => prev + 1);
       }, 1000);
     }
 
@@ -172,6 +185,7 @@ const WordScrambleGame: React.FC = () => {
   // Handle time up for a word
   const handleTimeUp = () => {
     setIsCorrect(false);
+    setShowEmoji('sad');
     setGameStats(prev => ({...prev, incorrect: prev.incorrect + 1}));
     
     setTimeout(() => {
@@ -182,7 +196,23 @@ const WordScrambleGame: React.FC = () => {
   // Handle emotion detection
   const handleEmotionDetected = (emotion: string, intensity = 70) => {
     const timestamp = new Date().toISOString();
-    setEmotionLog(prev => [...prev, { emotion, intensity, timestamp }]);
+    const newEmotionLog = [...emotionLog, { emotion, intensity, timestamp }];
+    setEmotionLog(newEmotionLog);
+    
+    // Update background based on emotion
+    if (emotion === 'happy' || emotion === 'surprised') {
+      setCurrentBackground(EMOTION_BACKGROUNDS.happy);
+    } else if (emotion === 'sad') {
+      setCurrentBackground(EMOTION_BACKGROUNDS.sad);
+    } else if (emotion === 'angry') {
+      setCurrentBackground(EMOTION_BACKGROUNDS.angry);
+    } else if (emotion === 'fear') {
+      setCurrentBackground(EMOTION_BACKGROUNDS.fearful);
+    } else if (emotion === 'disgust') {
+      setCurrentBackground(EMOTION_BACKGROUNDS.disgusted);
+    } else {
+      setCurrentBackground(EMOTION_BACKGROUNDS.neutral);
+    }
     
     // In a real app, this would send the emotion data to the backend
     console.log('Emotion detected:', emotion, 'intensity:', intensity, 'at', timestamp);
@@ -216,6 +246,8 @@ const WordScrambleGame: React.FC = () => {
       }
       
       setScore(prev => prev + pointsEarned + timeBonus);
+      setShowEmoji('happy');
+      setWrongAttempts(0);
       
       toast.success('Correct!');
       
@@ -224,6 +256,9 @@ const WordScrambleGame: React.FC = () => {
       }, 1500);
     } else {
       // Handle incorrect answer
+      setWrongAttempts(prev => prev + 1);
+      setShowEmoji('sad');
+      
       if (difficulty !== 'beginner' && difficultySettings[difficulty].penaltyPerWrong) {
         setScore(prev => Math.max(0, prev - difficultySettings[difficulty].penaltyPerWrong));
         toast.error(`Wrong answer! -${difficultySettings[difficulty].penaltyPerWrong} points`);
@@ -234,7 +269,8 @@ const WordScrambleGame: React.FC = () => {
       setGameStats(prev => ({...prev, incorrect: prev.incorrect + 1}));
       
       // For beginner level, we don't penalize multiple tries
-      if (difficulty !== 'beginner') {
+      // For other levels, move to next word after certain wrong attempts
+      if (difficulty !== 'beginner' && wrongAttempts >= 1) {
         setTimeout(() => {
           moveToNextWord();
         }, 1500);
@@ -252,6 +288,7 @@ const WordScrambleGame: React.FC = () => {
       setTimeLeft(difficultySettings[difficulty].timePerWord);
       setUserInput('');
       setIsCorrect(null);
+      setWrongAttempts(0);
     } else {
       // Game over - all words completed
       finishGame(true);
@@ -299,9 +336,9 @@ const WordScrambleGame: React.FC = () => {
     setUserInput('');
     setScore(0);
     setTimeLeft(0);
-    setTimeTaken(0);
     setIsCorrect(null);
     setGameOver(false);
+    setWrongAttempts(0);
     setEmotionLog([]);
   };
 
@@ -318,168 +355,248 @@ const WordScrambleGame: React.FC = () => {
   };
 
   return (
-    <div className="container mx-auto p-4">
-      <div className="text-center mb-8">
-        <h1 className="text-4xl font-bubblegum text-therapy-vibrant-purple mb-2">
-          Word Scramble
-        </h1>
-        <p className="text-lg">Unscramble the letters to form the correct word!</p>
-      </div>
+    <div 
+      className="word-scramble" 
+      style={{ backgroundImage: `url(${currentBackground})` }}
+    >
+      {showEmoji && (
+        <FloatingEmojiAnimation
+          type={showEmoji}
+          count={8}
+          onComplete={() => setShowEmoji(null)}
+        />
+      )}
 
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-        <div className="lg:col-span-2">
-          <Card className="p-4">
-            <CardContent className="p-2">
-              {!gameStarted && !gameOver ? (
-                <div className="text-center p-6">
-                  <h2 className="text-2xl font-bubblegum mb-6">Ready to Play?</h2>
-                  
-                  <div className="bg-therapy-gray p-4 rounded-xl mb-6">
-                    <h3 className="font-bubblegum mb-2">Current Level: {difficulty}</h3>
-                    <p className="mb-2">
-                      The game will start at {difficulty} level. Your difficulty will automatically adjust based on your performance and emotions.
-                    </p>
-                    <p>
-                      <strong>Words:</strong> {difficultySettings[difficulty].wordCount} | 
-                      <strong> Time:</strong> {difficultySettings[difficulty].timePerWord} seconds per word
-                    </p>
-                  </div>
-                  
-                  <Button 
-                    onClick={startGame} 
-                    className="px-8 py-6 text-xl bg-therapy-vibrant-purple hover:bg-therapy-vibrant-purple/90"
-                  >
-                    Start Game
-                  </Button>
-                </div>
-              ) : gameOver ? (
-                <div className="text-center p-6">
-                  <h2 className="text-3xl font-bubblegum text-green-600 mb-4">
-                    Game Over!
-                  </h2>
-                  
-                  <div className="bg-therapy-gray p-4 rounded-xl mb-6">
-                    <h3 className="text-2xl font-bubblegum mb-4">Final Score: {score}</h3>
-                    
-                    <div className="grid grid-cols-2 gap-4 mb-4">
-                      <div className="bg-white p-3 rounded-lg">
-                        <p className="font-medium">Correct Answers</p>
-                        <p className="text-xl text-green-600">{gameStats.correct}</p>
-                      </div>
-                      <div className="bg-white p-3 rounded-lg">
-                        <p className="font-medium">Incorrect Answers</p>
-                        <p className="text-xl text-red-600">{gameStats.incorrect}</p>
-                      </div>
-                    </div>
-                    
-                    <div className="grid grid-cols-2 gap-4">
-                      <div className="bg-white p-3 rounded-lg">
-                        <p className="font-medium">Time Bonuses</p>
-                        <p className="text-xl text-blue-600">+{gameStats.timeBonus}</p>
-                      </div>
-                      <div className="bg-white p-3 rounded-lg">
-                        <p className="font-medium">Completion Bonus</p>
-                        <p className="text-xl text-purple-600">+{gameStats.completionBonus}</p>
-                      </div>
-                    </div>
-                  </div>
-                  
-                  <div className="flex justify-center gap-4">
-                    <Button onClick={() => {resetGame(); startGame();}} className="flex items-center gap-2">
-                      <RefreshCw className="h-4 w-4" />
-                      Play Again
-                    </Button>
-                    <Button variant="outline" onClick={exitGame} className="flex items-center gap-2">
-                      <Home className="h-4 w-4" />
-                      Exit Game
-                    </Button>
-                  </div>
-                </div>
-              ) : (
-                <>
-                  <div className="flex justify-between items-center mb-4">
-                    <div className="flex items-center gap-2">
-                      <Award className="h-5 w-5" />
-                      <span className="text-lg font-bold">Score: {score}</span>
-                    </div>
-                    <div className="flex items-center gap-2">
-                      <Clock className="h-5 w-5" />
-                      <span className="text-lg font-bold">Time: {timeLeft}s</span>
-                    </div>
-                    <div className="text-lg">
-                      <span className="font-medium">Word:</span> {currentWordIndex + 1}/{words.length}
-                    </div>
-                  </div>
-                  
-                  <div className="flex flex-col items-center justify-center py-10">
-                    <div className="mb-8 text-center">
-                      <h2 className="text-lg text-gray-600 mb-2">Unscramble this word:</h2>
-                      <div className="flex justify-center mb-4">
-                        {scrambledWord.split('').map((letter, index) => (
-                          <div 
-                            key={index}
-                            className="w-12 h-12 bg-therapy-vibrant-purple text-white text-2xl font-bold flex items-center justify-center rounded-lg m-1"
-                          >
-                            {letter}
-                          </div>
-                        ))}
-                      </div>
-                      
-                      {difficulty === 'beginner' && (
-                        <div className="text-sm text-gray-500 mb-4">
-                          Hint: This word has {words[currentWordIndex]?.length} letters
-                        </div>
-                      )}
-                    </div>
-                    
-                    <div className="w-full max-w-md mb-6">
-                      <input
-                        type="text"
-                        value={userInput}
-                        onChange={(e) => setUserInput(e.target.value)}
-                        onKeyDown={handleKeyDown}
-                        className={`w-full p-4 text-xl border-2 rounded-lg text-center ${
-                          isCorrect === true
-                            ? 'border-green-500 bg-green-50'
-                            : isCorrect === false
-                            ? 'border-red-500 bg-red-50'
-                            : 'border-gray-300'
-                        }`}
-                        placeholder="Type your answer here..."
-                        autoFocus
-                      />
-                    </div>
-                    
-                    <Button 
-                      onClick={checkAnswer} 
-                      disabled={!userInput.trim()} 
-                      className="flex items-center gap-2 px-8 py-6 text-xl"
-                    >
-                      <Check className="h-5 w-5" /> Check Answer
-                    </Button>
-                    
-                    {isCorrect === true && (
-                      <div className="mt-4 text-green-600 font-bold text-lg animate-bounce">
-                        Correct! Well done!
-                      </div>
-                    )}
-                    
-                    {isCorrect === false && (
-                      <div className="mt-4 text-red-600 font-bold text-lg">
-                        {difficulty === 'beginner' ? 'Try again!' : `The correct word was: ${words[currentWordIndex]}`}
-                      </div>
-                    )}
-                  </div>
-                </>
-              )}
-            </CardContent>
-          </Card>
+      <motion.button
+        className="back-button"
+        onClick={exitGame}
+        whileHover={{ scale: 1.05 }}
+        whileTap={{ scale: 0.95 }}
+      >
+        <Home className="h-4 w-4" /> Back to Games
+      </motion.button>
+
+      <div className="word-scramble-content">
+        <div className="game-header">
+          <h1>Word Scramble</h1>
+          <p className="text-lg mb-4">Unscramble the letters to form the correct word!</p>
+          
+          <div className="game-info">
+            <div className="score">
+              <Award className="h-5 w-5" /> Score: {score}
+            </div>
+            
+            {gameStarted && !gameOver && (
+              <div className="timer">
+                <Clock className="h-5 w-5" /> Time: {timeLeft}s
+              </div>
+            )}
+            
+            {gameStarted && !gameOver && (
+              <div className="moves">
+                <Star className="h-5 w-5" /> Word: {currentWordIndex + 1}/{words.length}
+              </div>
+            )}
+          </div>
         </div>
-        
-        <div className="lg:col-span-1">
-          <Card className="h-full">
-            <CardContent className="p-4">
-              <h2 className="text-2xl font-bubblegum mb-4">Emotion Tracker</h2>
+
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+          <div className="lg:col-span-2">
+            {!gameStarted && !gameOver ? (
+              <Card className="p-6">
+                <h2 className="text-2xl font-bubblegum mb-4 text-center">Choose Your Options</h2>
+                
+                <div className="mb-4">
+                  <h3 className="font-bubblegum mb-2 text-center">Difficulty</h3>
+                  <div className="difficulty-selector">
+                    <motion.button 
+                      className={`difficulty-btn beginner ${difficulty === 'beginner' ? 'active' : ''}`}
+                      onClick={() => setDifficulty('beginner')}
+                      whileHover={{ scale: 1.05 }}
+                      whileTap={{ scale: 0.95 }}
+                    >
+                      Beginner
+                    </motion.button>
+                    <motion.button 
+                      className={`difficulty-btn intermediate ${difficulty === 'intermediate' ? 'active' : ''}`}
+                      onClick={() => setDifficulty('intermediate')}
+                      whileHover={{ scale: 1.05 }}
+                      whileTap={{ scale: 0.95 }}
+                    >
+                      Intermediate
+                    </motion.button>
+                    <motion.button 
+                      className={`difficulty-btn expert ${difficulty === 'expert' ? 'active' : ''}`}
+                      onClick={() => setDifficulty('expert')}
+                      whileHover={{ scale: 1.05 }}
+                      whileTap={{ scale: 0.95 }}
+                    >
+                      Expert
+                    </motion.button>
+                  </div>
+                </div>
+                
+                <div className="mb-6">
+                  <h3 className="font-bubblegum mb-2 text-center">Word Category</h3>
+                  <div className="categories">
+                    {Object.keys(WORD_CATEGORIES).map((category) => (
+                      <motion.button
+                        key={category}
+                        className={`category-btn ${selectedCategory === category ? 'active' : ''}`}
+                        onClick={() => setSelectedCategory(category as keyof typeof WORD_CATEGORIES)}
+                        whileHover={{ scale: 1.05 }}
+                        whileTap={{ scale: 0.95 }}
+                      >
+                        {category.charAt(0).toUpperCase() + category.slice(1)}
+                      </motion.button>
+                    ))}
+                  </div>
+                </div>
+                
+                <div className="bg-therapy-gray p-4 rounded-xl mb-6">
+                  <h3 className="font-bubblegum mb-2">Game Rules:</h3>
+                  <ul className="list-disc pl-5 space-y-1">
+                    <li>Unscramble the letters to form a word</li>
+                    <li>Each correct answer gives you {difficultySettings[difficulty].pointsPerCorrect} points</li>
+                    <li>Fast answers (within {difficultySettings[difficulty].fastTime}s) earn extra {difficultySettings[difficulty].fastBonus} points</li>
+                    <li>Complete all words for a bonus of {difficultySettings[difficulty].completionBonus} points</li>
+                    {difficulty !== 'beginner' && (
+                      <li>Wrong answers cost you {difficultySettings[difficulty].penaltyPerWrong} points</li>
+                    )}
+                  </ul>
+                </div>
+                
+                <motion.button 
+                  onClick={startGame} 
+                  className="check-btn w-full"
+                  whileHover={{ scale: 1.02 }}
+                  whileTap={{ scale: 0.98 }}
+                >
+                  Start Game
+                </motion.button>
+              </Card>
+            ) : gameOver ? (
+              <Card className="p-6">
+                <h2 className="text-3xl font-bubblegum text-green-600 mb-4 text-center">
+                  Game Over!
+                </h2>
+                
+                <div className="bg-therapy-gray p-4 rounded-xl mb-6">
+                  <h3 className="text-2xl font-bubblegum mb-4 text-center">Final Score: {score}</h3>
+                  
+                  <div className="stats-grid">
+                    <div className="stat-box">
+                      <p className="font-medium">Correct Answers</p>
+                      <p className="text-xl text-green-600">{gameStats.correct}</p>
+                    </div>
+                    <div className="stat-box">
+                      <p className="font-medium">Incorrect Answers</p>
+                      <p className="text-xl text-red-600">{gameStats.incorrect}</p>
+                    </div>
+                    <div className="stat-box">
+                      <p className="font-medium">Time Bonuses</p>
+                      <p className="text-xl text-blue-600">+{gameStats.timeBonus}</p>
+                    </div>
+                    <div className="stat-box">
+                      <p className="font-medium">Completion Bonus</p>
+                      <p className="text-xl text-purple-600">+{gameStats.completionBonus}</p>
+                    </div>
+                  </div>
+                </div>
+                
+                <div className="flex justify-center gap-4">
+                  <motion.button 
+                    onClick={() => {resetGame(); startGame();}} 
+                    className="play-again-btn flex items-center gap-2"
+                    whileHover={{ scale: 1.05 }}
+                    whileTap={{ scale: 0.95 }}
+                  >
+                    <RefreshCw className="h-4 w-4" />
+                    Play Again
+                  </motion.button>
+                  <motion.button 
+                    onClick={exitGame} 
+                    className="back-button"
+                    whileHover={{ scale: 1.05 }}
+                    whileTap={{ scale: 0.95 }}
+                  >
+                    <Home className="h-4 w-4" />
+                    Exit Game
+                  </motion.button>
+                </div>
+              </Card>
+            ) : (
+              <Card className="p-6">
+                <div className="word-container">
+                  <h2 className="text-lg text-gray-600 mb-4">Unscramble this word:</h2>
+                  
+                  <div className="scrambled-word">
+                    {scrambledWord.split('').map((letter, index) => (
+                      <motion.div 
+                        key={index}
+                        className="letter-tile"
+                        initial={{ scale: 0 }}
+                        animate={{ scale: 1 }}
+                        transition={{ delay: index * 0.1 }}
+                      >
+                        {letter}
+                      </motion.div>
+                    ))}
+                  </div>
+                  
+                  {difficulty === 'beginner' && (
+                    <div className="hint">
+                      Hint: This word has {words[currentWordIndex]?.length} letters and is related to {selectedCategory}
+                    </div>
+                  )}
+                  
+                  <div className="letter-input">
+                    <input
+                      type="text"
+                      value={userInput}
+                      onChange={(e) => setUserInput(e.target.value)}
+                      onKeyDown={handleKeyDown}
+                      className={`${
+                        isCorrect === true
+                          ? 'border-green-500 bg-green-50'
+                          : isCorrect === false
+                          ? 'border-red-500 bg-red-50'
+                          : 'border-gray-300'
+                      }`}
+                      placeholder="Type your answer here..."
+                      autoFocus
+                    />
+                  </div>
+                  
+                  <motion.button 
+                    onClick={checkAnswer} 
+                    disabled={!userInput.trim()} 
+                    className="check-btn"
+                    whileHover={{ scale: 1.05 }}
+                    whileTap={{ scale: 0.95 }}
+                  >
+                    <Check className="h-5 w-5 inline mr-2" /> Check Answer
+                  </motion.button>
+                  
+                  {isCorrect === true && (
+                    <div className="result-message correct">
+                      Correct! Well done!
+                    </div>
+                  )}
+                  
+                  {isCorrect === false && (
+                    <div className="result-message incorrect">
+                      {difficulty === 'beginner' ? 'Try again!' : `The correct word was: ${words[currentWordIndex]}`}
+                    </div>
+                  )}
+                </div>
+              </Card>
+            )}
+          </div>
+          
+          <div className="lg:col-span-1">
+            <Card className="h-full p-4">
+              <h2 className="text-2xl font-bubblegum mb-4 text-center">Emotion Tracker</h2>
               
               <EnhancedEmotionDetector 
                 gameId={gameSessionId}
@@ -488,16 +605,9 @@ const WordScrambleGame: React.FC = () => {
                 autoStart={true}
                 showControls={false}
               />
-            </CardContent>
-          </Card>
+            </Card>
+          </div>
         </div>
-      </div>
-      
-      <div className="flex justify-center mt-6">
-        <Button variant="outline" onClick={exitGame} className="flex items-center gap-2">
-          <Home className="h-4 w-4" />
-          Back to Games
-        </Button>
       </div>
     </div>
   );

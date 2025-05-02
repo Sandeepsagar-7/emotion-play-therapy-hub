@@ -1,4 +1,3 @@
-
 export type UserRole = 'therapist' | 'child';
 
 export interface User {
@@ -76,7 +75,9 @@ export type GameType =
   | 'word-scramble'
   | 'spell-bee'
   | 'word-play'
-  | 'art-studio';
+  | 'art-studio'
+  | 'puzzle-world'
+  | 'word-wizard';
 
 export interface GameMetadata {
   id: GameType;
